@@ -13,3 +13,6 @@ dependencies:
   - pip:
       - ViennaRNA==2.8.0
       - merantk==2.0.0rc2
+      # the merantk[plot,fast] extras: plots (alignment/call stats, m-bias, annotation) and faster gzip
+      - matplotlib==3.11.2
+      - isal==1.9.1

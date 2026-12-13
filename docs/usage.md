@@ -149,7 +149,7 @@ A site has to be found in at least `--compare_min_rep` replicates of a group (li
 
 The meRanTK processes (index, alignment, calling, annotation, comparison) share one software environment: meRanTK 2.0.0rc2 from PyPI, STAR, HISAT2, Bowtie2, samtools and ViennaRNA, as listed in [`modules/local/merantk/environment.yml`](../modules/local/merantk/environment.yml). The pipeline uses it in every profile:
 
-- `-profile docker` / `podman`: `community.wave.seqera.io/library/python_star_hisat2_bowtie2_pruned:b547f1c1f8599c72` (Seqera Containers, built from that environment)
+- `-profile docker` / `podman`: `community.wave.seqera.io/library/python_star_hisat2_bowtie2_pruned:da12fffcd1c27aee` (Seqera Containers, built from that environment)
 - `-profile singularity` / `apptainer`: the same image as a Singularity image file, downloaded from `community-cr-prod.seqera.io`
 - `-profile conda` / `mamba`: the environment file itself
 
