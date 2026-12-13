@@ -156,4 +156,6 @@ If you update images or graphics, follow the nf-core [style guidelines](https://
 
 ## Pipeline specific contribution guidelines
 
-<!-- TODO nf-core: Add any pipeline specific contribution guidelines here, such as coding styles, procedures, checklists etc. -->
+### meRanTK processes
+
+The meRanTK processes live in `modules/local/merantk/` and run in one container (`--container_merantk`, see `docs/usage.md`). Their command line options are documented in the meRanTK repository; new options are passed through `ext.args` in `conf/modules.config` (built from `params.*`) and must be added to `nextflow.config`, `nextflow_schema.json` (`nf-core pipelines schema build`) and `docs/usage.md`. The test profile (`-profile test`) uses the synthetic data set of `assets/testdata`; regenerate it with `assets/testdata/make_testdata.py`.

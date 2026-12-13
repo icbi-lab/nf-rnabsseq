@@ -1,0 +1,34 @@
+nextflow_pipeline {
+
+    name "Test pipeline with the transcriptome aligner (meRanT)"
+    script "../main.nf"
+    tag "pipeline"
+
+    test("-profile test_transcriptome") {
+
+        options "-profile test_transcriptome"
+
+        when {
+            params {
+                outdir = "$outputDir"
+            }
+        }
+
+        then {
+            assert workflow.success
+            def out = params.outdir
+            assertAll(
+                { ["WT_1", "WT_2", "KO_1", "KO_2"].each { s ->
+                    assert file("$out/merant/$s/${s}_sorted.bam").exists()
+                    assert file("$out/merant/$s/${s}_stats.tsv").exists()
+                    assert file("$out/merancall/$s/${s}.txt").exists()
+                } },
+                // no genomic annotation for transcript coordinates
+                { assert !file("$out/annotation").exists() },
+                { assert file("$out/merancompare/KO_vs_WT").isDirectory() },
+                { assert file("$out/joint/diff_KO_vs_WT.tsv").exists() },
+                { assert path("$out/multiqc/multiqc_report.html").exists() }
+            )
+        }
+    }
+}

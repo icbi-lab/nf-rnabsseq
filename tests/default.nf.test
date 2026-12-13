@@ -13,20 +13,29 @@ nextflow_pipeline {
         }
 
         then {
-            // stable_path: All files + folders in ${params.outdir}/ with a stable path (including file name)
-            def stable_path = getAllFilesFromDir(params.outdir, relative: true, includeDir: true, ignore: ['pipeline_info/*.{html,json,txt}'])
-            // stable_content: All files in ${params.outdir}/ with stable content
-            def stable_content = getAllFilesFromDir(params.outdir, ignoreFile: 'tests/.nftignore')
             assert workflow.success
+            def out = params.outdir
             assertAll(
-                { assert snapshot(
-                    // pipeline versions.yml file for multiqc from which Nextflow version is removed because we test pipelines on multiple Nextflow versions
-                    removeNextflowVersion("$outputDir/pipeline_info/rnabsseq_software_mqc_versions.yml"),
-                    // All stable path name, with a relative path
-                    stable_path,
-                    // All files with stable contents
-                    stable_content
-                ).match() }
+                // alignments, calls and summaries of every sample
+                { ["WT_1", "WT_2", "KO_1", "KO_2"].each { s ->
+                    assert file("$out/merangs/$s/${s}_sorted.bam").exists()
+                    assert file("$out/merangs/$s/${s}_sorted.bam.bai").exists()
+                    assert file("$out/merangs/$s/${s}_stats.tsv").exists()
+                    assert file("$out/merangs/$s/${s}_stats.png").exists()
+                    assert file("$out/merancall/$s/${s}.txt").exists()
+                    assert file("$out/merancall/$s/${s}_stats.png").exists()
+                    assert file("$out/samtools_stats/$s/${s}.flagstat").exists()
+                } },
+                // the alignment summary has the documented columns
+                { assert path("$out/merangs/WT_1/WT_1_stats.tsv").readLines()[0] == "section\tmetric\tvalue\tpercent" },
+                // all pairs of groups are compared: CMH test and joint (beta-binomial) analysis
+                { assert file("$out/merancompare/KO_vs_WT").isDirectory() },
+                { assert file("$out/joint/diff_KO_vs_WT.tsv").exists() },
+                { assert file("$out/joint/consensus_WT.tsv").exists() },
+                // classification of the sites, with SNPs, known sites and structure
+                { assert path("$out/annotation/WT_1/WT_1.annotated.txt").readLines()[0].endsWith("struct_pair_prob") },
+                { assert file("$out/annotation/WT_1/WT_1_annot_stats.png").exists() },
+                { assert path("$out/multiqc/multiqc_report.html").exists() }
             )
         }
     }

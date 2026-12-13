@@ -1,0 +1,5 @@
+sample,fastq_1,fastq_2,group,strandedness
+WT_1,WT_1_R1.fastq.gz,WT_1_R2.fastq.gz,WT,auto
+WT_2,WT_2_R1.fastq.gz,WT_2_R2.fastq.gz,WT,reverse
+KO_1,KO_1_R1.fastq.gz,KO_1_R2.fastq.gz,KO,auto
+KO_2,KO_2_R1.fastq.gz,KO_2_R2.fastq.gz,KO,reverse

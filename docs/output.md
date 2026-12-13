@@ -6,28 +6,149 @@ This document describes the output produced by the pipeline. Most of the plots a
 
 The directories listed below will be created in the results directory after the pipeline has finished. All paths are relative to the top-level results directory.
 
-<!-- TODO nf-core: Write this documentation describing your workflow's output -->
-
 ## Pipeline overview
 
 The pipeline is built using [Nextflow](https://www.nextflow.io/) and processes data using the following steps:
 
-- [FastQC](#fastqc) - Raw read QC
+- [Reference](#reference) - prepared reference and bisulfite index (optional output)
+- [FastQC](#fastqc) - Read QC before and after trimming
+- [Trim Galore / fastp](#trimming) - Adapter and quality trimming
+- [Alignment (meRanGs / meRanGh)](#alignment) - Bisulfite alignment, alignment summary, plots, m-bias
+- [samtools](#samtools) - Alignment statistics
+- [m5C calling (meRanCall)](#m5c-calling) - m5C sites, summary and plots
+- [Annotation (meRanAnnotate)](#annotation) - Genes / transcripts overlapping the sites
+- [Comparison of groups (meRanCompare)](#comparison-of-groups) - Differential methylation
 - [MultiQC](#multiqc) - Aggregate report describing results and QC from the whole pipeline
 - [Pipeline information](#pipeline-information) - Report metrics generated during the workflow execution
+
+### Reference
+
+<details markdown="1">
+<summary>Output files</summary>
+
+- `genome/` (with `--save_reference`)
+  - `index/merangs_index/` or `index/merangh_index/`: the C->T and G->A converted STAR / HISAT2 indexes; pass them to later runs with `--merangs_index` / `--merangh_index`.
+  - `index/merant_index/`, `transcripts.fasta`, `*.id2gene.txt`: the Bowtie2 index, the transcript sequences and the transcript to gene map of the transcriptome aligner (`--bowtie2_index`, `--transcript_fasta`, `--transcript_map`).
+
+</details>
 
 ### FastQC
 
 <details markdown="1">
 <summary>Output files</summary>
 
-- `fastqc/`
+- `fastqc/raw/`, `fastqc/trimmed/`
   - `*_fastqc.html`: FastQC report containing quality metrics.
   - `*_fastqc.zip`: Zip archive containing the FastQC report, tab-delimited data file and plot images.
 
 </details>
 
-[FastQC](http://www.bioinformatics.babraham.ac.uk/projects/fastqc/) gives general quality metrics about your sequenced reads. It provides information about the quality score distribution across your reads, per base sequence content (%A/T/G/C), adapter contamination and overrepresented sequences. For further reading and documentation see the [FastQC help pages](http://www.bioinformatics.babraham.ac.uk/projects/fastqc/Help/).
+[FastQC](http://www.bioinformatics.babraham.ac.uk/projects/fastqc/) gives general quality metrics about your sequenced reads. Bisulfite reads are C-poor (or G-poor): the per base sequence content of the raw reads is expected to be strongly skewed, FastQC will flag this as a failure. This is not a problem. Adapter content before trimming and the length distribution after trimming are the informative parts.
+
+### Trimming
+
+<details markdown="1">
+<summary>Output files</summary>
+
+- `trimgalore/logs/` or `fastp/`
+  - `*_trimming_report.txt`, `*.json`, `*.html`: trimming reports (the reads themselves with `--save_trimmed`).
+
+</details>
+
+### Alignment
+
+<details markdown="1">
+<summary>Output files</summary>
+
+- `merangs/<sample>/`, `merangh/<sample>/` or `merant/<sample>/` (transcriptome)
+  - `<sample>_sorted.bam`, `.bai`: unique alignments, coordinate sorted and indexed. SEQ is the original, unconverted read; the tags `YG` (genome strand) and `YR` (read direction) tell how the read was aligned.
+  - `<sample>_multimappers_sorted.bam`: multi-mapping reads (`--save_multimappers`).
+  - `<sample>_stats.tsv`: alignment summary table (section, metric, value, percent).
+  - `<sample>_stats.png`: summary plot, `<sample>_hist.tsv`: the numbers behind the plots.
+  - `<sample>_m-bias_fwd.png/.txt`, `<sample>_m-bias_rev.png/.txt`: methylation bias along the reads (`--mbias_plot`).
+  - `<sample>.merantk.log`: the log of the alignment.
+  - `unmapped/*.gz`: unmapped reads (`--save_unmapped`).
+
+</details>
+
+The alignment summary counts read pairs (reads for single-end data). Each read pair has exactly one outcome, so the percentages of the alignment section add up to 100%: uniquely aligned (both mates, or one mate when the other was filtered), multi-mapping, not aligned and rejected by the filters (aligned, but the alignments failed the orientation, pairing or mismatch checks). Further metrics: strand of the RNA (C2T / G2A genome), spliced reads, mismatches + indels per aligned base (the bisulfite conversions are not counted as mismatches), soft clipped bases and mate overlaps. A high soft clipping rate points to remaining adapters, a high mismatch rate to quality problems.
+
+The plot (`_stats.png`) shows the outcome per read pair, the properties of the unique alignments and the distribution of mismatches. The m-bias plots show the share of unconverted Cs by read position; elevated values at the read ends (typically the first bases) are removed from the calling with `--call_skip_*` parameters.
+
+### samtools
+
+<details markdown="1">
+<summary>Output files</summary>
+
+- `samtools_stats/<sample>/`
+  - `*.stats`, `*.flagstat`, `*.idxstats`: samtools statistics of the BAM file (shown in MultiQC).
+
+</details>
+
+### m5C calling
+
+<details markdown="1">
+<summary>Output files</summary>
+
+- `merancall/<sample>/`
+  - `<sample>.txt`: all sites that passed the filters (tab separated, header line starts with `#`).
+  - `<sample>_FDR_<level>.txt`: the sites significant at the FDR level (`--call_fdr`), with the adjusted p-value.
+  - `<sample>.bed`, `<sample>_FDR_<level>.bed`, `*_narrowPeak.bed`: BED6+3 and narrowPeak files of the sites for genome browsers.
+  - `<sample>_stats.tsv`, `<sample>_stats.png`, `<sample>_hist.tsv`: summary table, plot and its numbers.
+  - `<sample>.merantk.log`: the log.
+
+</details>
+
+Columns of the result table: `#chr`, `position` (1-based), `strand`, `refbase`, `coverage`, `methylated Cs`, `methylation rate`, `mutated bases`, `mutation rate`, `conversion rate (gene)`, `signal to noise`, `most common base`, `its count`, `state` (`M` methylated reference C, `MV` other reference base: probably a variant), `Wilson CI` bounds, p-values (`p-value_mState`, `p-value_mRate`, adjusted in the FDR file), `score`, the sequence context, the gene and the site name. See the meRanTK documentation for the details.
+
+The summary describes where the aligned bases went (low quality, mate overlap counted once, duplicates, reads above the C cutoff, counted), the coverage of the reference Cs, the C->T conversion rate (overall, analysed sites, per gene: median and 5th/95th percentile, intergenic) and the number of calls (by state, at the FDR, methylation rate and coverage of the M sites). The conversion rate of the spike-ins or of the 18S/28S rRNA, in contrast, should be above 99%; a low gene conversion rate makes the calling less reliable. The plot shows the same: the fate of the bases, the coverage of the reference Cs, the gene conversion rates and the methylation rates of the M sites.
+
+### Joint analysis (`--diff_method betabinomial`)
+
+<details markdown="1">
+<summary>Output files</summary>
+
+- `joint/`
+  - `consensus_<group>.tsv`: pooled test and call of every group at the union of the sites: counts, methylation rate, background, supporting replicates, p-value, adjusted p-value, `called`, and the counts of every replicate.
+  - `diff_<A>_vs_<B>.tsv`: differential methylation (difference = A - B): counts and rates, log2 fold change, dispersion, p-value, adjusted p-value (after independent filtering), method and `significant`.
+  - `diff_<A>_vs_<B>.png`: volcano plot and difference by coverage.
+  - `joint_stats.tsv`, `joint_hist.tsv`: summary and the numbers behind it.
+
+</details>
+
+### Annotation
+
+Not run for transcriptome alignments (the sites are in transcript coordinates and the gene is part of the call table).
+
+<details markdown="1">
+<summary>Output files</summary>
+
+- `annotation/<sample>/`
+  - `<sample>.annotated.txt`: the sites of the FDR file (all sites without `--call_fdr`) with `gene_id`, `gene_name`, `gene_type`, `region`, `metagene` (0-1 5'UTR, 1-2 CDS, 2-3 3'UTR), `motif` and, if requested, `known_site`, `snp`, `struct_paired` and `struct_pair_prob`.
+  - `<sample>_annot_stats.tsv`, `<sample>_annot_hist.tsv`, `<sample>_annot_stats.png`: summary of the regions, gene biotypes (sites and genes per biotype), motif classes, known sites and structure, histograms and plot (regions, gene biotypes, position along the mRNA as histogram and density curve, sequence logo, region by biotype).
+  - `<sample>_logo.png`, `<sample>_logo_pfm.tsv`: sequence logo of the sites (`--annotate_logo_flank` bases on each side of the C, RNA strand; letter height = information content with small-sample correction) and its count matrix.
+
+</details>
+
+### Comparison of groups
+
+<details markdown="1">
+<summary>Output files</summary>
+
+- `merancompare/<groupA>_vs_<groupB>/`
+  - `intersect_<A>_<B>.txt`, `intersect_<A>_<B>_FDR_<level>.txt`: sites found in both groups with the difference of the methylation (p-values, fold change).
+  - `uniq_<A>.txt`, `uniq_<B>.txt`: sites found in only one of the groups.
+  - `*.bed`: the same as BED files.
+  - `compare_<A>_vs_<B>.tsv`: the **complete table**, one row per site of the union of the calls: site class (`shared`, `gained_in_A/B`, `uncovered_in_A/B`, `unique_to_A/B`), gene, biotype and region, methylation rates, `delta` (rate A - rate B) with its 95 % interval (Newcombe), `log2(mRate-FC)`, Mantel-Haenszel odds ratio (log2) with interval, CMH / Fisher p-value, Breslow-Day heterogeneity p-value, replicates agreeing in direction (`rep_agree` of `rep_pairs`), `padj` (BH over **all** tests after independent filtering on the coverage, no p-value prefilter), `significant` (`padj` <= FDR and `|delta|` >= `--compare_min_delta`), `direction`, and the counts and rate of every replicate.
+  - `compare_<A>_vs_<B>_stats.tsv`, `compare_<A>_vs_<B>_hist.tsv`: summary (site classes, tested, significant up / down, effect, replicate correlation, significant sites by biotype and region) and histograms.
+  - `compare_<A>_vs_<B>.png`: volcano plot, rate scatter, difference by coverage, rate distributions, site classes, replicate correlation, significant sites by biotype and region.
+  - `<A>_vs_<B>.merantk.log`: console log of the run.
+
+</details>
+
+With `--compare_use_counts` (default) every sample is counted at the union of the called sites, so that a site called in one group only is told apart into *uncovered* (no data in the other group) and *gained* (covered but not called) and is tested. The `intersect_*` / `uniq_*` files are the unchanged meRanCompare outputs.
+
+All pairs of groups of the samplesheet with at least two samples each are compared (`--contrasts` selects pairs). Only the sites found in at least `--compare_min_rep` samples of a group are used. Use the replicates' consistency (the methylation rates of the replicates are in the table) to judge the hits, the sample size of RNA-BSseq experiments is typically small.
 
 ### MultiQC
 

@@ -4,61 +4,172 @@
 
 ## Introduction
 
-<!-- TODO nf-core: Add documentation about anything specific to running your pipeline. For general topics, please point to (and add to) the main nf-core website. -->
+icbi/rnabsseq finds m5C sites in RNA bisulfite sequencing (RNA-BSseq) data with [meRanTK 2](https://gitlab.i-med.ac.at/riederd/meRanTK). The workflow is:
+
+```
+FASTQ -> (merge runs) -> FastQC -> Trim Galore / fastp -> FastQC
+      -> meRanGs (STAR) or meRanGh (HISAT2) -> samtools stats
+      -> meRanCall -> meRanAnnotate
+                   -> meRanCompare (groups of the samplesheet)
+      -> MultiQC
+```
+
+Bisulfite converts unmethylated cytosines to uracil (read as T), methylated cytosines (m5C) stay C. The reads are therefore aligned to a C->T and a G->A converted genome, and the Cs that remain in the original read sequence are counted by meRanCall. The conversion rate (fraction of C that were converted) is estimated per gene and used for the statistics.
 
 ## Samplesheet input
 
-You will need to create a samplesheet with information about the samples you would like to analyse before running the pipeline. Use this parameter to specify its location. It has to be a comma-separated file with 3 columns, and a header row as shown in the examples below.
+You will need to create a samplesheet with information about the samples you would like to analyse before running the pipeline. Use the `--input` parameter to specify its location. It has to be a comma-separated file with a header row as shown in the examples below.
 
 ```bash
 --input '[path to samplesheet file]'
 ```
 
-### Multiple runs of the same sample
-
-The `sample` identifiers have to be the same when you have re-sequenced the same sample more than once e.g. to increase sequencing depth. The pipeline will concatenate the raw reads before performing any downstream analysis. Below is an example for the same sample sequenced across 3 lanes:
-
-```csv title="samplesheet.csv"
-sample,fastq_1,fastq_2
-CONTROL_REP1,AEG588A1_S1_L002_R1_001.fastq.gz,AEG588A1_S1_L002_R2_001.fastq.gz
-CONTROL_REP1,AEG588A1_S1_L003_R1_001.fastq.gz,AEG588A1_S1_L003_R2_001.fastq.gz
-CONTROL_REP1,AEG588A1_S1_L004_R1_001.fastq.gz,AEG588A1_S1_L004_R2_001.fastq.gz
-```
-
 ### Full samplesheet
 
-The pipeline will auto-detect whether a sample is single- or paired-end using the information provided in the samplesheet. The samplesheet can have as many columns as you desire, however, there is a strict requirement for the first 3 columns to match those defined in the table below.
-
-A final samplesheet file consisting of both single- and paired-end data may look something like the one below. This is for 6 samples, where `TREATMENT_REP3` has been sequenced twice.
-
 ```csv title="samplesheet.csv"
-sample,fastq_1,fastq_2
-CONTROL_REP1,AEG588A1_S1_L002_R1_001.fastq.gz,AEG588A1_S1_L002_R2_001.fastq.gz
-CONTROL_REP2,AEG588A2_S2_L002_R1_001.fastq.gz,AEG588A2_S2_L002_R2_001.fastq.gz
-CONTROL_REP3,AEG588A3_S3_L002_R1_001.fastq.gz,AEG588A3_S3_L002_R2_001.fastq.gz
-TREATMENT_REP1,AEG588A4_S4_L003_R1_001.fastq.gz,
-TREATMENT_REP2,AEG588A5_S5_L003_R1_001.fastq.gz,
-TREATMENT_REP3,AEG588A6_S6_L003_R1_001.fastq.gz,
-TREATMENT_REP3,AEG588A6_S6_L004_R1_001.fastq.gz,
+sample,fastq_1,fastq_2,group,strandedness
+WT_1,WT_1_R1.fastq.gz,WT_1_R2.fastq.gz,WT,reverse
+WT_2,WT_2_R1.fastq.gz,WT_2_R2.fastq.gz,WT,reverse
+KO_1,KO_1_R1.fastq.gz,KO_1_R2.fastq.gz,KO,reverse
+KO_2,KO_2_R1.fastq.gz,KO_2_R2.fastq.gz,KO,reverse
 ```
 
-| Column    | Description                                                                                                                                                                            |
-| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `sample`  | Custom sample name. This entry will be identical for multiple sequencing libraries/runs from the same sample. Spaces in sample names are automatically converted to underscores (`_`). |
-| `fastq_1` | Full path to FastQ file for Illumina short reads 1. File has to be gzipped and have the extension ".fastq.gz" or ".fq.gz".                                                             |
-| `fastq_2` | Full path to FastQ file for Illumina short reads 2. File has to be gzipped and have the extension ".fastq.gz" or ".fq.gz".                                                             |
+| Column         | Description                                                                                                                                                                                                                                                                                  |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `sample`       | Sample name, unique per biological sample (no spaces). Identical names in several rows (several lanes/runs) are concatenated before the analysis.                                                                                                                                            |
+| `fastq_1`      | FastQ file (gzipped, `.fastq.gz` or `.fq.gz`) of read 1. Relative paths are relative to the samplesheet.                                                                                                                                                                                     |
+| `fastq_2`      | FastQ file of read 2; leave empty for single-end data.                                                                                                                                                                                                                                       |
+| `group`        | Optional. Condition of the sample. Groups with at least `--compare_min_samples` (default 2) samples are compared with each other (all pairs, or the `--contrasts`).                                                                                                                          |
+| `strandedness` | Optional, default `--strandedness` (`auto`). Library type of the `fastq_1` reads: `forward` (read from the RNA strand), `reverse` (read from the complementary strand, e.g. dUTP / TruSeq stranded libraries, read 2 is the RNA strand) or `auto` (inferred from the C/G content of the reads). |
 
-An [example samplesheet](../assets/samplesheet.csv) has been provided with the pipeline.
+> [!NOTE]
+> `auto` looks at the C/(C+G) content of the first 50 bases of the (untrimmed) reads, up to an Illumina adapter: bisulfite converted reads from the RNA strand are depleted of C (fraction < 0.3), reads from the complementary strand are depleted of G (> 0.7). Reads that are neither (unstranded libraries) stop the run; give the library type explicitly in this case. The inferred library type is logged in the alignment summary.
+
+An [example samplesheet](../assets/samplesheet.csv) has been provided with the pipeline; the [test data set](../assets/testdata/samplesheet.csv) is a complete working example.
+
+### Multiple runs of the same sample
+
+Rows with the same `sample` name are concatenated (all rows of a sample must be either single-end or paired-end):
+
+```csv title="samplesheet.csv"
+sample,fastq_1,fastq_2,group
+WT_1,WT_1_L001_R1.fastq.gz,WT_1_L001_R2.fastq.gz,WT
+WT_1,WT_1_L002_R1.fastq.gz,WT_1_L002_R2.fastq.gz,WT
+```
+
+## Reference
+
+```bash
+--genome_fasta genome.fa.gz --gtf annotation.gtf.gz
+```
+
+Both files may be gzipped. The GTF is used for the splice junctions of the STAR index, for the gene specific conversion rates and for the annotation of the sites.
+
+* **Spike-ins:** unmethylated control sequences (for example ERCC) are added to genome and annotation with `--additional_fasta ERCC92.fa`; they are aligned together with the genome, which makes the conversion rate of the controls visible in the data.
+* **Index:** the bisulfite index (C->T and G->A converted references) is built from the genome with `merantk gs mkbsidx` (`--aligner star`, default, builds the C->T and G->A indexes in parallel, about 2 x 35 GB of RAM for a mammalian genome; 128 GB are requested) or `merantk gh mkbsidx` (`--aligner hisat2`). Use `--save_reference` to keep it in `<outdir>/genome/index` and pass it to the next run with `--merangs_index` / `--merangh_index`.
+* **sjdbOverhang:** the STAR splice junction overhang, set it to the longest read length after trimming minus 1 (`--sjdb_overhang`, default 100). The same value is used for the index and the alignment; reads longer than the overhang+1 work but with lower splice junction sensitivity.
+
+### Transcriptome reference (meRanT)
+
+`--aligner bowtie2` aligns the reads to the transcripts (meRanT, Bowtie2) instead of the genome. It needs three things; the pipeline derives them from `--genome_fasta` and `--gtf` unless you provide them:
+
+* **Transcript sequences:** `--transcript_fasta`, default: made from genome and GTF with gffread (spliced exons of every transcript; spike-ins from `--additional_fasta` are added to genome and annotation first and become transcripts too). When you give your own FASTA with spike-ins etc. included, genome and GTF are not needed for the sequences.
+* **Transcript to gene map:** `--transcript_map` (tab separated: transcript id, gene, transcript length), default: made from the GTF; `--map_gene_attribute` chooses the GTF attribute used as gene (default `gene_id`, e.g. `gene_name` for symbols). Reads that align equally well to transcripts of the same gene are assigned to the longest transcript; reads that align to several genes are ambiguous and not used.
+* **Index:** the C->T converted transcripts and their Bowtie2 index (built by `merantk t mkbsidx`), or a prebuilt one with `--bowtie2_index`.
+
+Bowtie2 runs in `--local` mode by default (`--extra_align_args` can switch it to `--mode end-to-end`): `end-to-end` cannot soft-clip, so on reads of ~100bp+ a single mismatch near a read end (sequencing error, SNP, untrimmed adapter) rejects the whole read rather than just that end. On real 150bp paired-end data this rejected 38% of read pairs outright with `end-to-end`, dropping to 2.6% with `local`, which brought `merantk compare`/`merantk joint` significant-site counts up to the same range as the genome aligners on the same data.
+
+The result differs from the genome mode: sites are in transcript coordinates (the gene is in the `geneName` column of the call table), there are no BED/narrowPeak files and no genomic annotation (`merantk annotate`). With `--gtf`, the group comparisons (`merantk compare`, `merantk joint`) still report the gene symbol, biotype and region (5'UTR, CDS, 3'UTR) of each site via its transcript. `--call_gene_conv_rate` still estimates a conversion rate per gene, from the gene each read was aligned to (the `ZG` BAM tag) instead of a GTF position lookup. Transcript alignments cannot represent intron retention or unannotated transcripts; use the genome aligners for discovery and meRanT for annotated transcriptomes (e.g. rRNA, tRNA, mRNA with high coverage).
+
+## Reads and trimming
+
+Reads are trimmed with Trim Galore (default) or fastp (`--trimmer fastp`); adapters are detected automatically unless `--adapter_r1/--adapter_r2` are given. Trimming is important: untrimmed reads of short fragments end in adapter sequence, which does not align and reduces the number of mapped reads dramatically (only 22.5% unique pairs on a real, untrimmed data set). Use `--clip_r1/--clip_r2` for protocol specific 5' bases (for example random hexamers), `--three_prime_clip_r1/2` for 3' bases, `--trim_nextseq` for two-colour instruments. Arbitrary tool options are passed with `--extra_trimgalore_args` / `--extra_fastp_args`.
+
+`--skip_trimming` is only meant for reads that were trimmed before; `--skip_fastqc` disables both FastQC steps.
+
+## Alignment
+
+`--aligner star` (meRanGs), `--aligner hisat2` (meRanGh) or `--aligner bowtie2` (meRanT, transcriptome). Important options:
+
+| Parameter              | Description                                                                                                    |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `--strandedness`       | library type for samples without a `strandedness` entry in the samplesheet                                     |
+| `--save_multimappers`  | write multi-mapping reads to a separate BAM file (default), they are not used for the calling                  |
+| `--save_unmapped`      | keep the unmapped reads (`<outdir>/<aligner>/<sample>/unmapped`)                                               |
+| `--mbias_plot`         | methylation bias plots (default)                                                                               |
+| `--fix_mate_overlap`   | soft clip the overlapping part of one mate; meRanCall counts overlapping bases of mates only once in any case |
+| `--extra_align_args`   | additional options of `merantk gs align` / `merantk gh align`, e.g. `--star-opt outFilterScoreMinOverLread=0.4` |
+
+## m5C calling
+
+meRanCall counts, at every reference cytosine, the reads that kept the C (methylated) and those with T (converted). A site is reported when it passes the thresholds, defaults and meaning:
+
+| Parameter                 | Default | Description                                                                         |
+| ------------------------- | ------- | ----------------------------------------------------------------------------------- |
+| `--call_min_cov`          | 20      | minimum coverage                                                                    |
+| `--call_min_c`            | 8       | minimum number of unconverted Cs (also selects the candidate sites of the joint consensus, see below) |
+| `--call_min_meth_rate`    | 0.1     | minimum methylation rate                                                            |
+| `--call_c_cutoff`         | 3       | ignore reads with more than this number of unconverted Cs (poorly converted reads)  |
+| `--call_max_dup`          | 20      | maximum number of reads with the same start (0: no filter)                          |
+| `--call_gene_conv_rate`   | true    | estimate the conversion rate per gene and use it for the p-values                   |
+| `--call_conversion_rate`  | 0.9     | global conversion rate when gene specific rates are not available                   |
+| `--call_fisher`           | true    | Fisher's exact test for the methylation state                                       |
+| `--call_fdr`              | 0.01    | FDR control; the significant sites are written to a separate `_FDR_<level>` file    |
+| `--call_read_length`      | auto    | original read length (before trimming), corrects the 3' skip; `auto` reads it from the BAM |
+
+False positives from unconverted structured RNA can be reduced with optional filters (off by default, see the meRanTK documentation for the details): `--call_c_count ref` (the C cutoff counts unconverted reference Cs, not mismatches), `--call_read_nonconv_alpha 0.001` (per-read binomial non-conversion test), `--call_c_cluster 3:20` (reads with clustered unconverted Cs) and `--call_local_bg 100` (the non-conversion rate around a site replaces the gene rate where it is higher; adds the column `localNC`).
+
+Everything else of `merantk call` can be given with `--extra_call_args`. The documentation of the options, the output columns and the statistics are in the meRanTK `docs/USAGE.md`.
+
+## Annotation and comparison of groups
+
+**Annotation** (`--skip_annotate` to skip; genome alignments only): the sites of the FDR table (all sites without `--call_fdr`) are classified (`--annotate_classify`, default on): gene, biotype, region (CDS, 5'UTR, 3'UTR, non-coding exon, intron, intergenic), position along the mRNA and a motif class of the sequence context; a summary table, histograms and a plot per sample, and MultiQC sections (region, position along the mRNA, motif class). Optional flags: `--known_snps` (indexed VCF/BCF: sites overlapping a SNV), `--known_sites` (BED of known m5C sites) and `--annotate_structure 100`. The last one folds the reference sequence ±100 bases around the site, on the RNA strand, with ViennaRNA at the bisulfite temperature (`--annotate_struct_temp`, default 60 °C). It adds the columns `struct_unpaired` (the probability that the site is unpaired) and `struct_flag` (1 if that probability is below `--annotate_struct_max_unpaired`, default 0.2). Flagged sites are in a stable stem and are candidates for incomplete conversion; use this as a flag, not a filter, because real m5C sites such as those in tRNAs are structured too. `--annotate_struct_background 5` adds the expected flag rate of matched control Cs and the enrichment of flagged sites over it, because the flag rate alone depends on the sequence context. To check whether the flag separates real sites from artefacts in your data, run `merantk util struct-calibrate` on a knockout-vs-wild-type `joint/diff_*.tsv` table. The sequence logo and the motif classes are also made without the flagged sites (`<sample>_logo_unflagged.png`, `_logo_unflagged_pfm.tsv`, histogram `motif_unflagged`), so that the m5C motif can be seen without sites that may be unconverted Cs. Two plot panels show the structure results: the distribution of the unpaired probability, and the flagged share per gene biotype. MultiQC also gets a section and a general statistics column (`Struct.`). For transcriptome alignments (`--aligner bowtie2`), `--annotate_structure` folds the transcript sequence; it is the only annotation in that mode. With `--annotate_classify false` only the names of the overlapping features are added (`--annotate_features`).
+
+**Differential methylation** (`--diff_method`):
+
+* `cmh` (default): meRanCompare, a CMH test on the sites that are in the call tables of the samples.
+* `betabinomial`: the joint analysis (`merantk joint`). All samples are counted at the union of the candidate sites of any sample (every site of the per-sample tables, i.e. passing `--call_min_cov`, `--call_min_c` and `--call_min_meth_rate` whatever its p-value; `--joint_union_p` restricts the union to sites with a p-value below this in at least one sample). The per-sample p-values do not otherwise enter the consensus, so `--call_min_c` is its evidence threshold: the default 8 (meRanTK 1.x's Fisher test imposed about that many implicitly) raised the NSUN2 dependence and the cross-study and cross-compartment agreement of the consensus calls on HeLa and mouse data, compared with 3, so that a site that missed a threshold in one sample is a small count and not a missing value. Per group, the replicates are pooled to a consensus call (`consensus_<group>.tsv`: pooled test, FDR, supporting replicates); between groups a beta-binomial model with a shrunken per-site dispersion, a Wald test and independent filtering on the coverage gives `diff_<A>_vs_<B>.tsv` with a volcano plot. It models the variation between replicates; replicate designs of at least 2 samples per group are recommended (designs without replicates use Fisher's exact test). Thresholds: `--joint_min_cov`, `--joint_min_c`, `--joint_min_meth_rate`, `--joint_min_rep`, `--joint_fdr` (consensus), `--joint_min_cov_group`, `--joint_diff_fdr`, `--joint_min_diff` (differential).
+* `both`: both analyses.
+
+
+With `group` entries in the samplesheet, meRanCompare compares all pairs of groups (groups with fewer than `--compare_min_samples` samples are skipped). To compare only selected groups, give a CSV file:
+
+```csv title="contrasts.csv"
+group_a,group_b
+WT,KO
+```
+
+```bash
+--contrasts contrasts.csv
+```
+
+A site has to be found in at least `--compare_min_rep` replicates of a group (limited by the group size); `--compare_sig`, `--compare_fdr` and `--compare_min_fc` set the p-value, FDR and fold change thresholds. `--skip_compare` / `--skip_annotate` skip the steps. These thresholds only apply to the legacy `intersect_*` files; the complete comparison table (`compare_<A>_vs_<B>.tsv`) uses the FDR over all tests (`--compare_fdr`) and `--compare_min_delta`, `--compare_min_cov`; with `--compare_use_counts` (default) all samples are counted at the union of the sites first, which costs one extra counting step per sample (set false to skip it with `--diff_method cmh`). `--annotate_logo_flank` sets the width of the sequence logo.
+
+## The meRanTK container
+
+The meRanTK processes (index, alignment, calling, annotation, comparison) run in one container image with meRanTK 2, STAR, HISAT2, samtools and Python. Build it from the meRanTK repository (`merantk-py.def`, Apptainer/Singularity) and pass the image with `--container_merantk`:
+
+```bash
+apptainer build merantk-py.sif merantk-py.def
+nextflow run icbi/rnabsseq -profile singularity --container_merantk /path/to/merantk-py.sif ...
+```
+
+For Docker, build an image from the same recipe (`docker://condaforge/miniforge3`, `mamba env create -f merantk-py.yml`, `pip install ./python`) and give its name. Conda environments are not provided for the meRanTK modules; the nf-core modules (FastQC, Trim Galore, fastp, samtools, MultiQC) work with every profile.
 
 ## Running the pipeline
 
 The typical command for running the pipeline is as follows:
 
 ```bash
-nextflow run icbi/rnabsseq --input ./samplesheet.csv --outdir ./results  -profile docker
+nextflow run icbi/rnabsseq \
+   --input ./samplesheet.csv \
+   --genome_fasta genome.fa.gz \
+   --gtf annotation.gtf.gz \
+   --outdir ./results \
+   -profile singularity
 ```
 
-This will launch the pipeline with the `docker` configuration profile. See below for more information about profiles.
+This will launch the pipeline with the `singularity` configuration profile. See below for more information about profiles.
 
 Note that the pipeline will create the following files in your working directory:
 

@@ -2,71 +2,69 @@
 
 ## Introduction
 
-**icbi/rnabsseq** is a bioinformatics pipeline that ...
+**icbi/rnabsseq** is a bioinformatics pipeline for the analysis of RNA bisulfite sequencing (RNA-BSseq) data to find 5-methylcytosine (m5C) sites in RNA. It takes paired-end or single-end FASTQ files, runs read QC and trimming, aligns the reads with the bisulfite aware aligners of [meRanTK 2](https://gitlab.i-med.ac.at/riederd/meRanTK) (meRanGs: STAR, meRanGh: HISAT2), calls m5C sites, annotates them and compares the groups of the samplesheet. QC, alignment and calling metrics, with plots, are collected in a [MultiQC](https://multiqc.info/) report.
 
-<!-- TODO nf-core:
-   Complete this sentence with a 2-3 sentence summary of what types of data the pipeline ingests, a brief overview of the
-   major pipeline sections and the types of output it produces. You're giving an overview to someone new
-   to nf-core here, in 15-20 seconds. For an example, see https://github.com/nf-core/rnaseq/blob/master/README.md#introduction
--->
+1. Reference preparation: decompress, optional spike-in sequences (e.g. ERCC) added to genome and annotation, bisulfite index ([`merantk gs mkbsidx`](docs/usage.md) / `gh mkbsidx`), or use a prebuilt index; for the transcriptome aligner the transcripts ([`gffread`](https://github.com/gpertea/gffread)), the transcript to gene map and the Bowtie2 index
+2. Merge re-sequenced runs of the same sample ([`cat`](https://www.gnu.org/software/coreutils/))
+3. Read QC ([`FastQC`](https://www.bioinformatics.babraham.ac.uk/projects/fastqc/))
+4. Adapter and quality trimming ([`Trim Galore!`](https://www.bioinformatics.babraham.ac.uk/projects/trim_galore/) or [`fastp`](https://github.com/OpenGene/fastp)), FastQC of the trimmed reads
+5. Bisulfite alignment with the library strandedness given or inferred from the reads, to the genome ([`meRanGs`](https://gitlab.i-med.ac.at/riederd/meRanTK): STAR, [`meRanGh`](https://gitlab.i-med.ac.at/riederd/meRanTK): HISAT2) or to the transcriptome (`meRanT`: Bowtie2): sorted, indexed BAM, alignment summary with plots, m-bias plots
+6. Alignment statistics ([`samtools`](https://www.htslib.org/): stats, flagstat, idxstats)
+7. m5C calling with gene specific conversion rates and FDR control ([`meRanCall`](https://gitlab.i-med.ac.at/riederd/meRanTK)): calls (TSV, BED, narrowPeak), summary with plots
+8. Classification of the called sites: gene, region (CDS / UTRs / ncRNA / intron), position along the mRNA, motif class, optional known sites, SNPs and RNA structure (`meRanAnnotate`, genome alignments)
+9. Differential methylation between all pairs of groups of the samplesheet, or the requested contrasts: CMH test (`meRanCompare`) and/or a replicate-aware beta-binomial analysis with consensus calls per group (`merantk joint`)
+10. Present QC, alignment and calling metrics ([`MultiQC`](http://multiqc.info/))
 
-<!-- TODO nf-core: Include a figure that guides the user through the major workflow steps. Many nf-core
-     workflows use the "tube map" design for that. See https://nf-co.re/docs/community/brand/workflow-schematics#examples for examples.   -->
-<!-- TODO nf-core: Fill in short bullet-pointed list of the default steps in the pipeline -->1. Read QC ([`FastQC`](https://www.bioinformatics.babraham.ac.uk/projects/fastqc/))2. Present QC for raw reads ([`MultiQC`](http://multiqc.info/))
+Every step can be skipped or tuned with parameters, see [usage](docs/usage.md).
 
 ## Usage
 
 > [!NOTE]
 > If you are new to Nextflow and nf-core, please refer to [this page](https://nf-co.re/docs/get_started/environment_setup/overview) on how to set-up Nextflow. Make sure to [test your setup](https://nf-co.re/docs/get_started/run-your-first-pipeline) with `-profile test` before running the workflow on actual data.
 
-<!-- TODO nf-core: Describe the minimum required steps to execute the pipeline, e.g. how to prepare samplesheets.
-     Explain what rows and columns represent. For instance (please edit as appropriate):
-
 First, prepare a samplesheet with your input data that looks as follows:
 
 `samplesheet.csv`:
 
 ```csv
-sample,fastq_1,fastq_2
-CONTROL_REP1,AEG588A1_S1_L002_R1_001.fastq.gz,AEG588A1_S1_L002_R2_001.fastq.gz
+sample,fastq_1,fastq_2,group,strandedness
+WT_1,WT_1_R1.fastq.gz,WT_1_R2.fastq.gz,WT,reverse
+WT_2,WT_2_R1.fastq.gz,WT_2_R2.fastq.gz,WT,reverse
+KO_1,KO_1_R1.fastq.gz,KO_1_R2.fastq.gz,KO,reverse
+KO_2,KO_2_R1.fastq.gz,KO_2_R2.fastq.gz,KO,reverse
 ```
 
-Each row represents a fastq file (single-end) or a pair of fastq files (paired end).
-
--->
+Each row represents a pair of fastq files (paired end) or a single fastq file (single end); `group` defines the conditions that are compared, `strandedness` (`auto`, `forward`, `reverse`) the library type.
 
 Now, you can run the pipeline using:
-
-<!-- TODO nf-core: update the following command to include all required parameters for a minimal example -->
 
 ```bash
 nextflow run icbi/rnabsseq \
    -profile <docker/singularity/.../institute> \
    --input samplesheet.csv \
+   --genome_fasta genome.fa.gz \
+   --gtf annotation.gtf.gz \
    --outdir <OUTDIR>
 ```
+
+The meRanTK steps run in one container, see the [usage documentation](docs/usage.md#the-merantk-container) on how to build it. Try the pipeline on the small synthetic data set with `-profile test,<docker/singularity>`.
 
 > [!WARNING]
 > Please provide pipeline parameters via the CLI or Nextflow `-params-file` option. Custom config files including those provided by the `-c` Nextflow option can be used to provide any configuration _**except for parameters**_; see [docs](https://nf-co.re/docs/running/run-pipelines#using-parameter-files).
 
+## Pipeline output
+
+The results, documented in [output](docs/output.md), are written to `--outdir`: the alignments, the m5C calls, the annotated calls, the comparison of the groups and the MultiQC report (`multiqc/multiqc_report.html`).
+
 ## Credits
 
-icbi/rnabsseq was originally written by Dietmar Rieder.
-
-We thank the following people for their extensive assistance in the development of this pipeline:
-
-<!-- TODO nf-core: If applicable, make list of people who have also contributed -->
+icbi/rnabsseq was originally written by Dietmar Rieder. It is the successor of the `nf-RNA-BSseq` pipeline of the ICBI and uses meRanTK, a toolkit by Dietmar Rieder, based on [Rieder et al. (2016)](https://doi.org/10.1186/s12864-016-2542-6).
 
 ## Contributions and Support
 
 If you would like to contribute to this pipeline, please see the [contributing guidelines](docs/CONTRIBUTING.md).
 
 ## Citations
-
-<!-- TODO nf-core: Add citation for pipeline after first release. Uncomment lines below and update Zenodo doi and badge at the top of this file. -->
-<!-- If you use icbi/rnabsseq for your analysis, please cite it using the following doi: [10.5281/zenodo.XXXXXX](https://doi.org/10.5281/zenodo.XXXXXX) -->
-
-<!-- TODO nf-core: Add bibliography of tools and data used in your pipeline -->
 
 An extensive list of references for the tools used by the pipeline can be found in the [`CITATIONS.md`](CITATIONS.md) file.
 
