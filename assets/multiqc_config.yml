@@ -9,6 +9,32 @@ report_section_order:
   "icbi-rnabsseq-summary":
     order: -1002
 
+custom_content:
+  order:
+    - merantk_align_outcome
+    - merantk_align_nm
+    - merantk_call_bases
+    - merantk_call_coverage
+    - merantk_call_gene_cr
+    - merantk_call_meth_rate
+    - merantk_annot_region
+    - merantk_annot_metagene
+    - merantk_annot_motif
+    - merantk_annot_struct
+
+extra_fn_clean_exts:
+  - _trimmed
+  - _val_1
+  - _val_2
+  - _sorted
+  - _mqc
+
+sp:
+  samtools/stats:
+    fn: "*.stats"
+  samtools/flagstat:
+    fn: "*.flagstat"
+
 export_plots: true
 
 disable_version_detection: true

@@ -10,7 +10,10 @@
             "type": "object",
             "fa_icon": "fas fa-terminal",
             "description": "Define where the pipeline should find input data and save output data.",
-            "required": ["input", "outdir"],
+            "required": [
+                "input",
+                "outdir"
+            ],
             "properties": {
                 "input": {
                     "type": "string",
@@ -20,7 +23,7 @@
                     "mimetype": "text/csv",
                     "pattern": "^\\S+\\.csv$",
                     "description": "Path to comma-separated file containing information about the samples in the experiment.",
-                    "help_text": "You will need to create a design file with information about the samples in your experiment before running the pipeline. Use this parameter to specify its location. It has to be a comma-separated file with 3 columns, and a header row.",
+                    "help_text": "CSV file with one row per FASTQ run and the columns `sample`, `fastq_1`, `fastq_2` (empty for single-end), `group` and `strandedness` (`auto`, `forward` or `reverse`; optional). Rows with the same `sample` are concatenated. See the usage documentation.",
                     "fa_icon": "fas fa-file-csv"
                 },
                 "outdir": {
@@ -40,6 +43,581 @@
                     "type": "string",
                     "description": "MultiQC report title. Printed as page header, used for filename if not otherwise specified.",
                     "fa_icon": "fas fa-file-signature"
+                }
+            }
+        },
+        "reference_options": {
+            "title": "Reference options",
+            "type": "object",
+            "fa_icon": "fas fa-dna",
+            "description": "Genome, annotation and the bisulfite index.",
+            "properties": {
+                "genome_fasta": {
+                    "type": "string",
+                    "description": "Genome FASTA file (optionally gzipped).",
+                    "format": "file-path",
+                    "exists": true,
+                    "fa_icon": "fas fa-file"
+                },
+                "gtf": {
+                    "type": "string",
+                    "description": "Gene annotation in GTF format (optionally gzipped); used for the splice junctions, the gene specific conversion rates and the annotation of the sites.",
+                    "format": "file-path",
+                    "exists": true,
+                    "fa_icon": "fas fa-file"
+                },
+                "additional_fasta": {
+                    "type": "string",
+                    "description": "FASTA file with extra sequences, e.g. unmethylated spike-in controls such as ERCC, added to the genome and the annotation.",
+                    "format": "file-path",
+                    "exists": true,
+                    "fa_icon": "fas fa-plus"
+                },
+                "merangs_index": {
+                    "type": "string",
+                    "description": "Prebuilt meRanGs (STAR) bisulfite index directory (as written by `merantk gs mkbsidx`); skips the index step.",
+                    "format": "directory-path",
+                    "fa_icon": "fas fa-folder-open"
+                },
+                "merangh_index": {
+                    "type": "string",
+                    "description": "Prebuilt meRanGh (HISAT2) bisulfite index directory (as written by `merantk gh mkbsidx`); skips the index step.",
+                    "format": "directory-path",
+                    "fa_icon": "fas fa-folder-open"
+                },
+                "index_use_gtf": {
+                    "type": "boolean",
+                    "description": "Insert the splice junctions of the GTF into the STAR index.",
+                    "default": true,
+                    "fa_icon": "fas fa-cut"
+                },
+                "transcript_fasta": {
+                    "type": "string",
+                    "format": "file-path",
+                    "exists": true,
+                    "description": "meRanT (`--aligner bowtie2`): transcript FASTA (optionally gzipped). Default: derived from the genome and the GTF with gffread.",
+                    "help_text": "The record names (first word of the header) must be the transcript_id of the GTF, if the transcript to gene map is derived from the GTF.",
+                    "fa_icon": "fas fa-file"
+                },
+                "transcript_map": {
+                    "type": "string",
+                    "format": "file-path",
+                    "exists": true,
+                    "description": "meRanT: transcript to gene map (tab separated: transcript id, gene, transcript length). Default: derived from the GTF.",
+                    "fa_icon": "fas fa-file"
+                },
+                "bowtie2_index": {
+                    "type": "string",
+                    "format": "directory-path",
+                    "description": "meRanT: prebuilt bisulfite Bowtie2 index directory (as written by `merantk t mkbsidx`); skips the index step.",
+                    "fa_icon": "fas fa-folder-open"
+                },
+                "map_gene_attribute": {
+                    "type": "string",
+                    "description": "GTF attribute used as the gene of the transcript to gene map (e.g. `gene_id` or `gene_name`).",
+                    "default": "gene_id",
+                    "fa_icon": "fas fa-tag"
+                },
+                "sjdb_overhang": {
+                    "type": "integer",
+                    "description": "STAR sjdbOverhang: the longest read length after trimming minus 1 (used for the index and the alignment).",
+                    "default": 100,
+                    "minimum": 1,
+                    "fa_icon": "fas fa-ruler-horizontal"
+                },
+                "save_reference": {
+                    "type": "boolean",
+                    "description": "Publish the prepared reference and the bisulfite index to `<outdir>/genome`.",
+                    "fa_icon": "fas fa-save"
+                },
+                "container_merantk": {
+                    "type": "string",
+                    "description": "meRanTK container image used by the meRanTK processes, e.g. a local `.sif` file built from `merantk-py.def`.",
+                    "help_text": "Build the image with `apptainer build merantk-py.sif merantk-py.def` from the meRanTK repository and pass the path here. By default `quay.io/icbi/merantk:2.0.0dev` is used.",
+                    "fa_icon": "fas fa-box"
+                }
+            }
+        },
+        "trimming_options": {
+            "title": "Read QC and trimming",
+            "type": "object",
+            "fa_icon": "fas fa-cut",
+            "description": "FastQC and adapter / quality trimming.",
+            "properties": {
+                "skip_fastqc": {
+                    "type": "boolean",
+                    "description": "Skip FastQC."
+                },
+                "skip_trimming": {
+                    "type": "boolean",
+                    "description": "Skip the trimming. Untrimmed reads map poorly (adapter read-through), skip only for pre-trimmed reads."
+                },
+                "trimmer": {
+                    "type": "string",
+                    "description": "Trimming tool.",
+                    "default": "trimgalore",
+                    "enum": [
+                        "trimgalore",
+                        "fastp"
+                    ]
+                },
+                "save_trimmed": {
+                    "type": "boolean",
+                    "description": "Publish the trimmed reads."
+                },
+                "clip_r1": {
+                    "type": "integer",
+                    "description": "Remove this many bases from the 5' end of read 1.",
+                    "minimum": 0
+                },
+                "clip_r2": {
+                    "type": "integer",
+                    "description": "Remove this many bases from the 5' end of read 2.",
+                    "minimum": 0
+                },
+                "three_prime_clip_r1": {
+                    "type": "integer",
+                    "description": "Remove this many bases from the 3' end of read 1 after adapter trimming.",
+                    "minimum": 0
+                },
+                "three_prime_clip_r2": {
+                    "type": "integer",
+                    "description": "Remove this many bases from the 3' end of read 2 after adapter trimming.",
+                    "minimum": 0
+                },
+                "trim_nextseq": {
+                    "type": "integer",
+                    "description": "Quality cutoff for two-colour (NextSeq/NovaSeq) 3' trimming (Trim Galore --nextseq).",
+                    "minimum": 0
+                },
+                "adapter_r1": {
+                    "type": "string",
+                    "description": "Adapter sequence of read 1 (default: automatic detection)."
+                },
+                "adapter_r2": {
+                    "type": "string",
+                    "description": "Adapter sequence of read 2 (default: automatic detection)."
+                },
+                "extra_trimgalore_args": {
+                    "type": "string",
+                    "description": "Additional arguments passed to Trim Galore."
+                },
+                "extra_fastp_args": {
+                    "type": "string",
+                    "description": "Additional arguments passed to fastp."
+                }
+            }
+        },
+        "alignment_options": {
+            "title": "Alignment (meRanGs / meRanGh)",
+            "type": "object",
+            "fa_icon": "fas fa-align-left",
+            "description": "Bisulfite alignment with meRanTK.",
+            "properties": {
+                "aligner": {
+                    "type": "string",
+                    "description": "Aligner: `star` (meRanGs), `hisat2` (meRanGh) or `bowtie2` (meRanT, alignment to the transcriptome).",
+                    "default": "star",
+                    "enum": [
+                        "star",
+                        "hisat2",
+                        "bowtie2"
+                    ],
+                    "help_text": "The genome aligners give genomic coordinates (BED files, gene conversion rates, annotation). meRanT aligns to the transcripts: the sites are in transcript coordinates, there is no genomic annotation step and no gene specific conversion rate."
+                },
+                "strandedness": {
+                    "type": "string",
+                    "description": "Library strandedness for samples without a strandedness in the samplesheet: `forward` (read 1 from the RNA strand), `reverse` (read 1 from the complementary strand, e.g. dUTP/TruSeq stranded) or `auto` (inferred from the C/G content of the reads).",
+                    "default": "auto",
+                    "enum": [
+                        "auto",
+                        "forward",
+                        "reverse"
+                    ]
+                },
+                "save_multimappers": {
+                    "type": "boolean",
+                    "description": "Write the multi-mapping reads to a separate BAM file.",
+                    "default": true
+                },
+                "save_unmapped": {
+                    "type": "boolean",
+                    "description": "Publish the unmapped reads."
+                },
+                "mbias_plot": {
+                    "type": "boolean",
+                    "description": "Create the methylation bias (m-bias) plots.",
+                    "default": true
+                },
+                "fix_mate_overlap": {
+                    "type": "boolean",
+                    "description": "Soft clip the overlapping part of one mate so that overlapping bases are not counted twice."
+                },
+                "dovetail": {
+                    "type": "boolean",
+                    "description": "Allow dovetailing mates (meRanGs / meRanGh).",
+                    "default": true
+                },
+                "extra_align_args": {
+                    "type": "string",
+                    "description": "Additional arguments passed to `merantk gs align` / `merantk gh align`."
+                }
+            }
+        },
+        "calling_options": {
+            "title": "m5C calling (meRanCall)",
+            "type": "object",
+            "fa_icon": "fas fa-search",
+            "description": "Thresholds of the site calling.",
+            "properties": {
+                "call_min_cov": {
+                    "type": "integer",
+                    "description": "Minimum coverage of a site.",
+                    "default": 20,
+                    "minimum": 1
+                },
+                "call_min_c": {
+                    "type": "integer",
+                    "description": "Minimum number of unconverted Cs (methylated reads) at a site.",
+                    "help_text": "Also the evidence threshold for the union of candidate sites that feeds the joint consensus. 8 matches the threshold meRanTK 1.x's Fisher test imposed implicitly; on HeLa and mouse ESC/brain data it raised NSUN2 dependence and cross-study/compartment agreement of the consensus calls at little cost of real sites.",
+                    "default": 8,
+                    "minimum": 1
+                },
+                "call_min_meth_rate": {
+                    "type": "number",
+                    "description": "Minimum methylation rate.",
+                    "default": 0.1,
+                    "minimum": 0,
+                    "maximum": 1
+                },
+                "call_min_base_qual": {
+                    "type": "integer",
+                    "description": "Minimum base quality.",
+                    "default": 30,
+                    "minimum": 0
+                },
+                "call_c_cutoff": {
+                    "type": "integer",
+                    "description": "Ignore reads with more than this number of unconverted Cs (poorly converted reads).",
+                    "default": 3,
+                    "minimum": 0
+                },
+                "call_max_dup": {
+                    "type": "integer",
+                    "description": "Maximum number of reads with the same start position, flag and CIGAR (0: no duplicate filter).",
+                    "default": 20,
+                    "minimum": 0
+                },
+                "call_conversion_rate": {
+                    "type": "number",
+                    "description": "Global C->T conversion rate used for the p-values (empty: test against the sequencing error).",
+                    "default": 0.9,
+                    "minimum": 0,
+                    "maximum": 1
+                },
+                "call_gene_conv_rate": {
+                    "type": "boolean",
+                    "description": "Estimate and use gene specific conversion rates (needs the GTF).",
+                    "default": true
+                },
+                "call_error_interval": {
+                    "type": "number",
+                    "description": "Error interval of the methylation rate p-value.",
+                    "default": 0.1,
+                    "minimum": 0,
+                    "maximum": 1
+                },
+                "call_fisher": {
+                    "type": "boolean",
+                    "description": "Use Fisher's exact test for the methylation state.",
+                    "default": true
+                },
+                "call_fdr": {
+                    "type": "number",
+                    "description": "Control the FDR at this level and write the significant sites to a separate file (empty: no FDR control).",
+                    "default": 0.01,
+                    "minimum": 0,
+                    "maximum": 1
+                },
+                "call_seq_context": {
+                    "type": "integer",
+                    "description": "Report this many flanking bases of each site.",
+                    "default": 10,
+                    "minimum": 0
+                },
+                "call_read_length": {
+                    "type": "string",
+                    "description": "Original (untrimmed) read length used to correct the 3' skip: `auto`, N, or N1,N2 for mate 1 and 2.",
+                    "default": "auto"
+                },
+                "call_c_count": {
+                    "type": "string",
+                    "enum": [
+                        "read",
+                        "ref"
+                    ],
+                    "default": "read",
+                    "description": "What the C cutoff counts: Cs of the read (`read`) or unconverted reference Cs among the reference Cs the read covers (`ref`; mismatches and clipped bases do not count)."
+                },
+                "call_read_nonconv_alpha": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1,
+                    "description": "Per read binomial non-conversion test (level alpha, e.g. 0.001): reads with a significantly high number of unconverted reference Cs are ignored. Replaces the C cutoff; the per read rate is estimated from the BAM file."
+                },
+                "call_c_cluster": {
+                    "type": "string",
+                    "pattern": "^\\d+:\\d+$",
+                    "description": "Ignore reads with N unconverted Cs within W reference bases, format `N:W` (e.g. `3:20`): clusters of unconverted Cs point to structured RNA."
+                },
+                "call_local_bg": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "default": 0,
+                    "description": "Local non-conversion background: window (+- bases) around a site; if the local non-conversion rate is higher than the gene rate it is used in the tests (0: off)."
+                },
+                "call_local_bg_min": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "default": 20,
+                    "description": "Minimum number of C+T observations in the local background window."
+                },
+                "call_skip_5_fwd": {
+                    "type": "integer",
+                    "description": "Ignore this many bases at the 5' end of forward reads.",
+                    "default": 0,
+                    "minimum": 0
+                },
+                "call_skip_3_fwd": {
+                    "type": "integer",
+                    "description": "Ignore this many bases at the 3' end of forward reads.",
+                    "default": 0,
+                    "minimum": 0
+                },
+                "call_skip_5_rev": {
+                    "type": "integer",
+                    "description": "Ignore this many bases at the 5' end of reverse reads.",
+                    "default": 0,
+                    "minimum": 0
+                },
+                "call_skip_3_rev": {
+                    "type": "integer",
+                    "description": "Ignore this many bases at the 3' end of reverse reads.",
+                    "default": 0,
+                    "minimum": 0
+                },
+                "extra_call_args": {
+                    "type": "string",
+                    "description": "Additional arguments passed to `merantk call`."
+                }
+            }
+        },
+        "annotation_and_comparison_options": {
+            "title": "Annotation and group comparison",
+            "type": "object",
+            "fa_icon": "fas fa-balance-scale",
+            "description": "meRanAnnotate and meRanCompare.",
+            "properties": {
+                "skip_annotate": {
+                    "type": "boolean",
+                    "description": "Skip the annotation of the called sites."
+                },
+                "annotate_classify": {
+                    "type": "boolean",
+                    "default": true,
+                    "description": "Classify the sites: gene, biotype, region (CDS, 5'UTR, 3'UTR, ncRNA exon, intron, intergenic), position along the mRNA and sequence motif class. Adds a summary, plots and MultiQC sections. If false, only the names of the overlapping features are added."
+                },
+                "annotate_features": {
+                    "type": "string",
+                    "description": "With `annotate_classify` false: features to annotate, separated by `|` (default: gene|transcript)."
+                },
+                "annotate_logo_flank": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "default": 5,
+                    "description": "Bases on each side of the site in the sequence logo (taken from the sequence context of the call table, or from the genome if it is shorter)."
+                },
+                "annotate_structure": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "default": 0,
+                    "description": "Fold the reference sequence +- this many bases around every site (ViennaRNA, RNA strand; e.g. 100) and report the probability that the site is unpaired (struct_unpaired) and a flag for sites in a stable structure (struct_flag), candidates for incomplete conversion. Genome alignments: with --annotate_classify; transcriptome alignments (bowtie2): the transcript sequence is folded. 0: off."
+                },
+                "annotate_struct_span": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "default": 100,
+                    "description": "Maximal base pair span of the folding (capped to --annotate_structure)."
+                },
+                "annotate_struct_temp": {
+                    "type": "number",
+                    "default": 60,
+                    "description": "Folding temperature (degC). Bisulfite conversion runs at about 60 degC, where only stable stems persist."
+                },
+                "annotate_struct_background": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "default": 0,
+                    "description": "Fold this many matched control Cs per site (same strand, within 1000 nt, same 3' bases) and report the expected flag rate and the enrichment of flagged sites over it in the annotation summary. 0: off."
+                },
+                "annotate_struct_max_unpaired": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1,
+                    "default": 0.2,
+                    "description": "struct_flag = 1 if the probability that the site is unpaired is below this."
+                },
+                "known_snps": {
+                    "type": "string",
+                    "format": "file-path",
+                    "exists": true,
+                    "description": "Indexed VCF/BCF file (`.vcf.gz` + `.tbi`, or `.bcf` + `.csi`): sites overlapping a SNV are flagged."
+                },
+                "known_sites": {
+                    "type": "string",
+                    "format": "file-path",
+                    "exists": true,
+                    "description": "BED file of known m5C sites (e.g. from a database): overlapping sites are flagged."
+                },
+                "extra_annotate_args": {
+                    "type": "string",
+                    "description": "Additional arguments passed to `merantk annotate`."
+                },
+                "skip_compare": {
+                    "type": "boolean",
+                    "description": "Skip the differential methylation analysis (all methods)."
+                },
+                "diff_method": {
+                    "type": "string",
+                    "enum": [
+                        "cmh",
+                        "betabinomial",
+                        "both"
+                    ],
+                    "default": "cmh",
+                    "description": "Differential methylation between groups: `cmh` (meRanCompare: CMH test on the sites found in the call tables), `betabinomial` (joint analysis: every sample is counted at the union of all called sites, beta-binomial model with shrunken dispersion, consensus calls per group) or `both`.",
+                    "help_text": "The beta-binomial analysis accounts for the variation between replicates and also uses sites that missed the thresholds in some samples. It is written to `<outdir>/joint`."
+                },
+                "contrasts": {
+                    "type": "string",
+                    "description": "CSV file with the columns `group_a` and `group_b` defining the comparisons (default: all pairs of groups of the samplesheet).",
+                    "format": "file-path",
+                    "exists": true,
+                    "fa_icon": "fas fa-file-csv"
+                },
+                "compare_min_samples": {
+                    "type": "integer",
+                    "description": "Groups with fewer samples are not compared.",
+                    "default": 2,
+                    "minimum": 1
+                },
+                "compare_min_rep": {
+                    "type": "integer",
+                    "description": "A site must be found in at least this many replicates of a group (limited by the group size).",
+                    "default": 2,
+                    "minimum": 1
+                },
+                "compare_min_fc": {
+                    "type": "number",
+                    "description": "Minimum fold change."
+                },
+                "compare_sig": {
+                    "type": "number",
+                    "description": "p-value threshold.",
+                    "default": 0.01,
+                    "minimum": 0,
+                    "maximum": 1
+                },
+                "compare_fdr": {
+                    "type": "number",
+                    "description": "FDR level.",
+                    "default": 0.05,
+                    "minimum": 0,
+                    "maximum": 1
+                },
+                "compare_use_counts": {
+                    "type": "boolean",
+                    "default": true,
+                    "description": "Count every sample at the union of the called sites (`merantk call --counts-only`) and give the counts to `merantk compare`: sites called in one group only are told apart into 'uncovered' and 'gained' in the other group and are tested."
+                },
+                "compare_min_cov": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "default": 10,
+                    "description": "Coverage from which a site counts as covered in a sample (site classes of the complete comparison table)."
+                },
+                "compare_min_delta": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1,
+                    "default": 0.1,
+                    "description": "Minimum difference of the methylation rates for a site to be called significant in the complete comparison table (together with the FDR over all tests)."
+                },
+                "extra_compare_args": {
+                    "type": "string",
+                    "description": "Additional arguments passed to `merantk compare`."
+                },
+                "joint_union_p": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1,
+                    "description": "Joint analysis: only sites with p-value_mState below this value in at least one sample enter the union (default: all called sites)."
+                },
+                "joint_min_cov": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "default": 20,
+                    "description": "Joint consensus: minimum pooled coverage of a group."
+                },
+                "joint_min_c": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "default": 3,
+                    "description": "Joint consensus: minimum pooled number of unconverted Cs."
+                },
+                "joint_min_meth_rate": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1,
+                    "default": 0.1,
+                    "description": "Joint consensus: minimum methylation rate."
+                },
+                "joint_min_rep": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "default": 2,
+                    "description": "Joint consensus: replicates that must support a site (limited by the group size)."
+                },
+                "joint_fdr": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1,
+                    "default": 0.05,
+                    "description": "Joint consensus: FDR level."
+                },
+                "joint_min_cov_group": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "default": 10,
+                    "description": "Joint differential test: minimum pooled coverage in both groups."
+                },
+                "joint_diff_fdr": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1,
+                    "default": 0.05,
+                    "description": "Joint differential test: FDR level."
+                },
+                "joint_min_diff": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1,
+                    "default": 0.1,
+                    "description": "Joint differential test: minimum absolute difference of the methylation rates for a site to be significant."
+                },
+                "extra_joint_args": {
+                    "type": "string",
+                    "description": "Additional arguments passed to `merantk joint`."
                 }
             }
         },
@@ -110,7 +688,14 @@
                     "description": "Method used to save pipeline results to output directory.",
                     "help_text": "The Nextflow `publishDir` option specifies which intermediate files should be saved to the output directory. This option tells the pipeline what method should be used to move these files. See [Nextflow docs](https://www.nextflow.io/docs/latest/process.html#publishdir) for details.",
                     "fa_icon": "fas fa-copy",
-                    "enum": ["symlink", "rellink", "link", "copy", "copyNoFollow", "move"],
+                    "enum": [
+                        "symlink",
+                        "rellink",
+                        "link",
+                        "copy",
+                        "copyNoFollow",
+                        "move"
+                    ],
                     "hidden": true
                 },
                 "email_on_fail": {
@@ -166,13 +751,6 @@
                     "fa_icon": "fas fa-check-square",
                     "hidden": true
                 },
-                "pipelines_testdata_base_path": {
-                    "type": "string",
-                    "fa_icon": "far fa-check-circle",
-                    "description": "Base URL or local path to location of pipeline test dataset files",
-                    "default": "https://raw.githubusercontent.com/nf-core/test-datasets/",
-                    "hidden": true
-                },
                 "trace_report_suffix": {
                     "type": "string",
                     "fa_icon": "far fa-calendar",
@@ -180,7 +758,10 @@
                     "hidden": true
                 },
                 "help": {
-                    "type": ["boolean", "string"],
+                    "type": [
+                        "boolean",
+                        "string"
+                    ],
                     "description": "Display the help message."
                 },
                 "help_full": {
@@ -197,6 +778,21 @@
     "allOf": [
         {
             "$ref": "#/$defs/input_output_options"
+        },
+        {
+            "$ref": "#/$defs/reference_options"
+        },
+        {
+            "$ref": "#/$defs/trimming_options"
+        },
+        {
+            "$ref": "#/$defs/alignment_options"
+        },
+        {
+            "$ref": "#/$defs/calling_options"
+        },
+        {
+            "$ref": "#/$defs/annotation_and_comparison_options"
         },
         {
             "$ref": "#/$defs/institutional_config_options"

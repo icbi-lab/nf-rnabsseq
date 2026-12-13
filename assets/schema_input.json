@@ -11,23 +11,52 @@
                 "type": "string",
                 "pattern": "^\\S+$",
                 "errorMessage": "Sample name must be provided and cannot contain spaces",
-                "meta": ["id"]
+                "meta": [
+                    "id"
+                ]
             },
             "fastq_1": {
                 "type": "string",
                 "format": "file-path",
-                "exists": true,
                 "pattern": "^([\\S\\s]*\\/)?[^\\s\\/]+\\.f(ast)?q\\.gz$",
-                "errorMessage": "FastQ file for reads 1 must be provided, cannot contain spaces and must have extension '.fq.gz' or '.fastq.gz'"
+                "errorMessage": "FastQ file for reads 1 must be provided, cannot contain spaces and must have extension '.fq.gz' or '.fastq.gz'",
+                "description": "FASTQ file (gzipped); relative paths are resolved relative to the samplesheet"
             },
             "fastq_2": {
                 "type": "string",
                 "format": "file-path",
-                "exists": true,
                 "pattern": "^([\\S\\s]*\\/)?[^\\s\\/]+\\.f(ast)?q\\.gz$",
-                "errorMessage": "FastQ file for reads 2 cannot contain spaces and must have extension '.fq.gz' or '.fastq.gz'"
+                "errorMessage": "FastQ file for reads 2 cannot contain spaces and must have extension '.fq.gz' or '.fastq.gz'",
+                "description": "FASTQ file (gzipped); relative paths are resolved relative to the samplesheet"
+            },
+            "group": {
+                "type": "string",
+                "pattern": "^\\S+$",
+                "errorMessage": "Group name cannot contain spaces",
+                "meta": [
+                    "group"
+                ],
+                "default": "",
+                "description": "Experimental group (condition) of the sample, used for the differential methylation analysis"
+            },
+            "strandedness": {
+                "type": "string",
+                "enum": [
+                    "auto",
+                    "forward",
+                    "reverse"
+                ],
+                "default": "auto",
+                "meta": [
+                    "strandedness"
+                ],
+                "description": "Library strandedness of the fastq_1 reads: forward (read from the RNA strand), reverse (complementary strand, e.g. dUTP / TruSeq stranded) or auto (inferred from the C/G content of the reads)",
+                "errorMessage": "Strandedness must be one of 'auto', 'forward' or 'reverse'"
             }
         },
-        "required": ["sample", "fastq_1"]
+        "required": [
+            "sample",
+            "fastq_1"
+        ]
     }
 }
