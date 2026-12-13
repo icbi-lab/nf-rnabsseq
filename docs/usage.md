@@ -160,13 +160,7 @@ The meRanTK processes (index, alignment, calling, annotation, comparison) share 
 
 The STAR of the container image needs a CPU with AVX2 (most x86-64 CPUs since 2013-2015); on older CPUs it stops with "Illegal instruction". The conda environment pins a STAR build (bioconda `star 2.7.11b h5ca1c30_6`) that also runs without AVX2, so use `-profile conda` / `mamba` on such machines.
 
-To use another image, for example one built with `merantk.def` from a meRanTK 2 release tag (Apptainer/Singularity), pass it with `--container_merantk`:
-
-```bash
-git clone --branch v2.0.0rc2 https://github.com/icbi-lab/meRanTK2 && cd meRanTK2
-apptainer build merantk-py-v2.0.0rc2.sif merantk.def
-nextflow run icbi-lab/nf-rnabsseq -r 1.0.0rc1 -profile singularity --container_merantk /path/to/merantk-py-v2.0.0rc2.sif ...
-```
+`--container_merantk` replaces the image of all meRanTK processes, e.g. with a copy in your own registry or a local `.sif` file. The image must contain the tools of [`modules/local/merantk/environment.yml`](../modules/local/merantk/environment.yml) in the same versions; otherwise the results can differ from those of the tested setup.
 
 ## Running the pipeline
 

@@ -132,8 +132,8 @@
                 },
                 "container_merantk": {
                     "type": "string",
-                    "description": "Container image for the meRanTK processes instead of the default Seqera Containers image, e.g. a local `.sif` file built from `merantk.def` of a meRanTK 2 release.",
-                    "help_text": "By default the meRanTK processes use the Seqera Containers image of meRanTK 2.0.0rc2 (Docker or Singularity, depending on the profile), or the conda environment `modules/local/merantk/environment.yml` with `-profile conda`/`mamba`. The STAR of the image needs a CPU with AVX2 (most x86-64 CPUs since 2013-2015); on older CPUs use the conda environment, which pins a STAR build that also runs without AVX2. To use your own image, build it from a meRanTK 2 release tag, e.g. `apptainer build merantk-py-v2.0.0rc2.sif merantk.def`, and pass the path here.",
+                    "description": "Container image for the meRanTK processes instead of the default Seqera Containers image, e.g. a copy in your own registry or a local `.sif` file.",
+                    "help_text": "By default the meRanTK processes use the Seqera Containers image of meRanTK 2.0.0rc2 (Docker or Singularity, depending on the profile), or the conda environment `modules/local/merantk/environment.yml` with `-profile conda`/`mamba`. The STAR of the image needs a CPU with AVX2 (most x86-64 CPUs since 2013-2015); on older CPUs use the conda environment, which pins a STAR build that also runs without AVX2. An image given here must contain the tools of that environment file in the same versions.",
                     "fa_icon": "fas fa-box"
                 }
             }
