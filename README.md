@@ -41,7 +41,7 @@ Each row represents a pair of fastq files (paired end) or a single fastq file (s
 Now, you can run the pipeline using:
 
 ```bash
-nextflow run icbi-lab/nf-rnabsseq -r 1.0.0rc1 \
+nextflow run icbi-lab/nf-rnabsseq -r 1.0.0rc2 \
    -profile <docker/singularity/conda/.../institute> \
    --input samplesheet.csv \
    --genome_fasta genome.fa.gz \

@@ -167,7 +167,7 @@ The STAR of the container image needs a CPU with AVX2 (most x86-64 CPUs since 20
 The typical command for running the pipeline is as follows:
 
 ```bash
-nextflow run icbi-lab/nf-rnabsseq -r 1.0.0rc1 \
+nextflow run icbi-lab/nf-rnabsseq -r 1.0.0rc2 \
    --input ./samplesheet.csv \
    --genome_fasta genome.fa.gz \
    --gtf annotation.gtf.gz \
@@ -196,7 +196,7 @@ Pipeline settings can be provided in a `yaml` or `json` file via `-params-file <
 The above pipeline run specified with a params file in yaml format:
 
 ```bash
-nextflow run icbi-lab/nf-rnabsseq -r 1.0.0rc1 -profile docker -params-file params.yaml
+nextflow run icbi-lab/nf-rnabsseq -r 1.0.0rc2 -profile docker -params-file params.yaml
 ```
 
 with:
@@ -209,7 +209,7 @@ outdir: './results/'
 <...>
 ```
 
-`nf-core pipelines launch icbi-lab/nf-rnabsseq -r 1.0.0rc1` creates such a file interactively from the parameter schema.
+`nf-core pipelines launch icbi-lab/nf-rnabsseq -r 1.0.0rc2` creates such a file interactively from the parameter schema.
 
 ### Updating the pipeline
 
@@ -223,7 +223,7 @@ nextflow pull icbi-lab/nf-rnabsseq
 
 It is a good idea to specify the pipeline version when running the pipeline on your data. This ensures that a specific version of the pipeline code and software are used when you run your pipeline. If you keep using the same tag, you'll be running the same version of the pipeline, even if there have been changes to the code since.
 
-First, go to the [releases (tags) of icbi-lab/nf-rnabsseq](https://github.com/icbi-lab/nf-rnabsseq/tags) and find the latest pipeline version (e.g. `1.0.0rc1`). Then specify this when running the pipeline with `-r` (one hyphen) - eg. `-r 1.0.0rc1`. Of course, you can switch to another version by changing the number after the `-r` flag.
+First, go to the [releases (tags) of icbi-lab/nf-rnabsseq](https://github.com/icbi-lab/nf-rnabsseq/tags) and find the latest pipeline version (e.g. `1.0.0rc2`). Then specify this when running the pipeline with `-r` (one hyphen) - eg. `-r 1.0.0rc2`. Of course, you can switch to another version by changing the number after the `-r` flag.
 
 This version number will be logged in reports when you run the pipeline, so that you'll know what you used when you look back in the future. For example, at the bottom of the MultiQC reports.
 
