@@ -5,6 +5,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## v1.0.0dev - [unreleased]
 
+### `Added`
+
+- `--trim_min_length` (default 20): minimum read length after trimming (Trim Galore `--length`, fastp `--length_required`; fastp's own default was 15)
+- `--joint_non_c_ref`: the joint consensus also tests sites whose reference base is not a C (`merantk joint --non-c-ref`)
+
+### `Fixed`
+
+- Documentation: run commands and links point to github.com/icbi-lab/nf-rnabsseq; profiles `test_transcriptome` and `test_full`, output files (gene conversion rates, structure columns, unflagged logos, pipeline_info names), AVX2 requirement of the STAR in the container image, tests and CI in the contributing guidelines, meRanTK citation link, citations of Bowtie2, ViennaRNA and gffread
+- Methods description in the MultiQC report: cites Bowtie2 (not HISAT2) for `--aligner bowtie2`, and gffread and ViennaRNA when used
+
 ## v1.0.0rc1 - [2026-12-13]
 
 Initial release of icbi/rnabsseq, created with the [nf-core](https://nf-co.re/) template.

@@ -8,11 +8,14 @@ icbi/rnabsseq finds m5C sites in RNA bisulfite sequencing (RNA-BSseq) data with 
 
 ```
 FASTQ -> (merge runs) -> FastQC -> Trim Galore / fastp -> FastQC
-      -> meRanGs (STAR) or meRanGh (HISAT2) -> samtools stats
+      -> meRanGs (STAR), meRanGh (HISAT2) or meRanT (Bowtie2, transcriptome) -> samtools stats
       -> meRanCall -> meRanAnnotate
-                   -> meRanCompare (groups of the samplesheet)
+                   -> meRanCompare (CMH test) and/or merantk joint (beta-binomial, consensus per group)
+                      for the groups of the samplesheet
       -> MultiQC
 ```
+
+The pipeline needs Nextflow 26.10.0 or later.
 
 Bisulfite converts unmethylated cytosines to uracil (read as T), methylated cytosines (m5C) stay C. The reads are therefore aligned to a C->T and a G->A converted genome, and the Cs that remain in the original read sequence are counted by meRanCall. The conversion rate (fraction of C that were converted) is estimated per gene and used for the statistics.
 
@@ -85,6 +88,8 @@ The result differs from the genome mode: sites are in transcript coordinates (th
 
 Reads are trimmed with Trim Galore (default) or fastp (`--trimmer fastp`); adapters are detected automatically unless `--adapter_r1/--adapter_r2` are given. Trimming is important: untrimmed reads of short fragments end in adapter sequence, which does not align and reduces the number of mapped reads dramatically (only 22.5% unique pairs on a real, untrimmed data set). Use `--clip_r1/--clip_r2` for protocol specific 5' bases (for example random hexamers), `--three_prime_clip_r1/2` for 3' bases, `--trim_nextseq` for two-colour instruments. Arbitrary tool options are passed with `--extra_trimgalore_args` / `--extra_fastp_args`.
 
+`--trim_min_length` (default 20) drops reads shorter than this after trimming (paired-end: the pair, if one mate is shorter); it is passed as `--length` to Trim Galore and as `--length_required` to fastp (whose own default is 15). Short reads are a source of false calls: in the three-letter alphabet of bisulfite reads a read of about 20 nt often aligns to a wrong place, and if it kept unconverted Cs it adds "methylated" Cs there. In a published UBS-seq data set, the libraries with 11-25% reads shorter than 30 nt (duplicated ~21 nt fragments, about 30% of them recognisably from 18S/28S rRNA, which is missing from the primary human assembly) owed 159 of their 160 calls at reference Ts and 113 of their 852 calls at reference Cs to such reads; only 17% of these 113 were also called in the libraries without short reads (90% of their other calls). For libraries with many short reads (check the length distribution of the trimmed reads in FastQC), use `--trim_min_length 30`; adding the rDNA unit (e.g. GenBank U13369 for human) with `--additional_fasta` keeps rRNA fragments from aligning elsewhere.
+
 `--skip_trimming` is only meant for reads that were trimmed before; `--skip_fastqc` disables both FastQC steps.
 
 ## Alignment
@@ -98,7 +103,8 @@ Reads are trimmed with Trim Galore (default) or fastp (`--trimmer fastp`); adapt
 | `--save_unmapped`      | keep the unmapped reads (`<outdir>/<aligner>/<sample>/unmapped`)                                               |
 | `--mbias_plot`         | methylation bias plots (default)                                                                               |
 | `--fix_mate_overlap`   | soft clip the overlapping part of one mate; meRanCall counts overlapping bases of mates only once in any case |
-| `--extra_align_args`   | additional options of `merantk gs align` / `merantk gh align`, e.g. `--star-opt outFilterScoreMinOverLread=0.4` |
+| `--dovetail`           | allow dovetailing mates (default, meRanGs / meRanGh)                                                           |
+| `--extra_align_args`   | additional options of `merantk gs align` / `merantk gh align` / `merantk t align`, e.g. `--star-opt outFilterScoreMinOverLread=0.4` |
 
 ## m5C calling
 
@@ -128,9 +134,8 @@ Everything else of `merantk call` can be given with `--extra_call_args`. The doc
 **Differential methylation** (`--diff_method`):
 
 * `cmh` (default): meRanCompare, a CMH test on the sites that are in the call tables of the samples.
-* `betabinomial`: the joint analysis (`merantk joint`). All samples are counted at the union of the candidate sites of any sample (every site of the per-sample tables, i.e. passing `--call_min_cov`, `--call_min_c` and `--call_min_meth_rate` whatever its p-value; `--joint_union_p` restricts the union to sites with a p-value below this in at least one sample). The per-sample p-values do not otherwise enter the consensus, so `--call_min_c` is its evidence threshold: the default 8 (meRanTK 1.x's Fisher test imposed about that many implicitly) raised the NSUN2 dependence and the cross-study and cross-compartment agreement of the consensus calls on HeLa and mouse data, compared with 3, so that a site that missed a threshold in one sample is a small count and not a missing value. Per group, the replicates are pooled to a consensus call (`consensus_<group>.tsv`: pooled test, FDR, supporting replicates); between groups a beta-binomial model with a shrunken per-site dispersion, a Wald test and independent filtering on the coverage gives `diff_<A>_vs_<B>.tsv` with a volcano plot. It models the variation between replicates; replicate designs of at least 2 samples per group are recommended (designs without replicates use Fisher's exact test). Thresholds: `--joint_min_cov`, `--joint_min_c`, `--joint_min_meth_rate`, `--joint_min_rep`, `--joint_fdr` (consensus), `--joint_min_cov_group`, `--joint_diff_fdr`, `--joint_min_diff` (differential).
+* `betabinomial`: the joint analysis (`merantk joint`). All samples are counted at the union of the candidate sites of any sample (every site of the per-sample tables, i.e. passing `--call_min_cov`, `--call_min_c` and `--call_min_meth_rate` whatever its p-value; `--joint_union_p` restricts the union to sites with a p-value below this in at least one sample). The per-sample p-values do not otherwise enter the consensus, so `--call_min_c` is its evidence threshold: the default 8 (meRanTK 1.x's Fisher test imposed about that many implicitly) raised the NSUN2 dependence and the cross-study and cross-compartment agreement of the consensus calls on HeLa and mouse data, compared with 3, so that a site that missed a threshold in one sample is a small count and not a missing value. Per group, the replicates are pooled to a consensus call (`consensus_<group>.tsv`: pooled test, FDR, supporting replicates); between groups a beta-binomial model with a shrunken per-site dispersion, a Wald test and independent filtering on the coverage gives `diff_<A>_vs_<B>.tsv` with a volcano plot. It models the variation between replicates; replicate designs of at least 2 samples per group are recommended (designs without replicates use Fisher's exact test). Thresholds: `--joint_min_cov`, `--joint_min_c`, `--joint_min_meth_rate`, `--joint_min_rep`, `--joint_fdr` (consensus), `--joint_min_cov_group`, `--joint_diff_fdr`, `--joint_min_diff` (differential). The consensus tests only sites whose reference base is a C: a C read at a reference T/A/G (state `MV`) is a variant or a sequencing error, not evidence of m5C (on HeLa data, 83% of such consensus calls had a GG directly 5', a known Illumina error context, and none was supported by UBS-seq). `--joint_non_c_ref` tests these sites too, e.g. for samples with known variants that create a C.
 * `both`: both analyses.
-
 
 With `group` entries in the samplesheet, meRanCompare compares all pairs of groups (groups with fewer than `--compare_min_samples` samples are skipped). To compare only selected groups, give a CSV file:
 
@@ -153,12 +158,14 @@ The meRanTK processes (index, alignment, calling, annotation, comparison) share 
 - `-profile singularity` / `apptainer`: the same image as a Singularity image file, downloaded from `community-cr-prod.seqera.io`
 - `-profile conda` / `mamba`: the environment file itself
 
+The STAR of the container image needs a CPU with AVX2 (most x86-64 CPUs since 2013-2015); on older CPUs it stops with "Illegal instruction". The conda environment pins a STAR build (bioconda `star 2.7.11b h5ca1c30_6`) that also runs without AVX2, so use `-profile conda` / `mamba` on such machines.
+
 To use another image, for example one built with `merantk.def` from a meRanTK 2 release tag (Apptainer/Singularity), pass it with `--container_merantk`:
 
 ```bash
 git clone --branch v2.0.0rc2 https://github.com/icbi-lab/meRanTK2 && cd meRanTK2
 apptainer build merantk-py-v2.0.0rc2.sif merantk.def
-nextflow run icbi/rnabsseq -profile singularity --container_merantk /path/to/merantk-py-v2.0.0rc2.sif ...
+nextflow run icbi-lab/nf-rnabsseq -r 1.0.0rc1 -profile singularity --container_merantk /path/to/merantk-py-v2.0.0rc2.sif ...
 ```
 
 ## Running the pipeline
@@ -166,7 +173,7 @@ nextflow run icbi/rnabsseq -profile singularity --container_merantk /path/to/mer
 The typical command for running the pipeline is as follows:
 
 ```bash
-nextflow run icbi/rnabsseq \
+nextflow run icbi-lab/nf-rnabsseq -r 1.0.0rc1 \
    --input ./samplesheet.csv \
    --genome_fasta genome.fa.gz \
    --gtf annotation.gtf.gz \
@@ -195,32 +202,34 @@ Pipeline settings can be provided in a `yaml` or `json` file via `-params-file <
 The above pipeline run specified with a params file in yaml format:
 
 ```bash
-nextflow run icbi/rnabsseq -profile docker -params-file params.yaml
+nextflow run icbi-lab/nf-rnabsseq -r 1.0.0rc1 -profile docker -params-file params.yaml
 ```
 
 with:
 
 ```yaml title="params.yaml"
 input: './samplesheet.csv'
+genome_fasta: 'genome.fa.gz'
+gtf: 'annotation.gtf.gz'
 outdir: './results/'
 <...>
 ```
 
-You can also generate such `YAML`/`JSON` files via [nf-core/launch](https://nf-co.re/launch).
+`nf-core pipelines launch icbi-lab/nf-rnabsseq -r 1.0.0rc1` creates such a file interactively from the parameter schema.
 
 ### Updating the pipeline
 
-When you run the above command, Nextflow automatically pulls the pipeline code from GitHub and stores it as a cached version. When running the pipeline after this, it will always use the cached version if available - even if the pipeline has been updated since. To make sure that you're running the latest version of the pipeline, make sure that you regularly update the cached version of the pipeline:
+When you run the above command, Nextflow automatically pulls the pipeline code from GitHub ([icbi-lab/nf-rnabsseq](https://github.com/icbi-lab/nf-rnabsseq)) and stores it as a cached version. When running the pipeline after this, it will always use the cached version if available - even if the pipeline has been updated since. To make sure that you're running the latest version of the pipeline, make sure that you regularly update the cached version of the pipeline:
 
 ```bash
-nextflow pull icbi/rnabsseq
+nextflow pull icbi-lab/nf-rnabsseq
 ```
 
 ### Reproducibility
 
 It is a good idea to specify the pipeline version when running the pipeline on your data. This ensures that a specific version of the pipeline code and software are used when you run your pipeline. If you keep using the same tag, you'll be running the same version of the pipeline, even if there have been changes to the code since.
 
-First, go to the [icbi/rnabsseq releases page](https://github.com/icbi/rnabsseq/releases) and find the latest pipeline version - numeric only (eg. `1.3.1`). Then specify this when running the pipeline with `-r` (one hyphen) - eg. `-r 1.3.1`. Of course, you can switch to another version by changing the number after the `-r` flag.
+First, go to the [releases (tags) of icbi-lab/nf-rnabsseq](https://github.com/icbi-lab/nf-rnabsseq/tags) and find the latest pipeline version (e.g. `1.0.0rc1`). Then specify this when running the pipeline with `-r` (one hyphen) - eg. `-r 1.0.0rc1`. Of course, you can switch to another version by changing the number after the `-r` flag.
 
 This version number will be logged in reports when you run the pipeline, so that you'll know what you used when you look back in the future. For example, at the bottom of the MultiQC reports.
 
@@ -251,8 +260,12 @@ They are loaded in sequence, so later profiles can overwrite earlier profiles.
 If `-profile` is not specified, the pipeline will run locally and expect all software to be installed and available on the `PATH`. This is _not_ recommended, since it can lead to different results on different machines dependent on the computer environment.
 
 - `test`
-  - A profile with a complete configuration for automated testing
-  - Includes links to test data so needs no other parameters
+  - A profile with a complete configuration for automated testing: the small synthetic data set of `assets/testdata` with the genome aligner (STAR)
+  - Includes the test data so needs no other parameters
+- `test_transcriptome`
+  - The same data set with the transcriptome aligner (`--aligner bowtie2`)
+- `test_full`
+  - The synthetic data set with the default (production) thresholds and without resource limits
 - `docker`
   - A generic configuration profile to be used with [Docker](https://docker.com/)
 - `singularity`
@@ -266,7 +279,7 @@ If `-profile` is not specified, the pipeline will run locally and expect all sof
 - `apptainer`
   - A generic configuration profile to be used with [Apptainer](https://apptainer.org/)
 - `wave`
-  - A generic configuration profile to enable [Wave](https://seqera.io/wave/) containers. Use together with one of the above (requires Nextflow `24.03.0-edge` or later).
+  - A generic configuration profile to enable [Wave](https://seqera.io/wave/) containers. Use together with one of the above.
 - `conda`
   - A generic configuration profile to be used with [Conda](https://conda.io/docs/). Please only use Conda as a last resort i.e. when it's not possible to run the pipeline with Docker, Singularity, Podman, Shifter, Charliecloud, or Apptainer.
 
@@ -290,7 +303,7 @@ To change the resource requests, please see the [max resources](https://nf-co.re
 
 ### Custom Containers
 
-In some cases, you may wish to change the container or conda environment used by a pipeline steps for a particular tool. By default, nf-core pipelines use containers and software from the [biocontainers](https://biocontainers.pro/) or [bioconda](https://bioconda.github.io/) projects. However, in some cases the pipeline specified version maybe out of date.
+In some cases, you may wish to change the container or conda environment used by a pipeline steps for a particular tool. The nf-core modules of the pipeline (FastQC, Trim Galore, fastp, samtools, gffread, MultiQC) use containers and software from the [biocontainers](https://biocontainers.pro/) or [bioconda](https://bioconda.github.io/) projects; the meRanTK steps use their own image, see [The meRanTK container](#the-merantk-container) (`--container_merantk`).
 
 To use a different container from the default container or conda environment specified in a pipeline, please see the [updating tool versions](https://nf-co.re/docs/running/configuration/nextflow-for-your-system#update-tool-versions) section of the nf-core website.
 

@@ -203,7 +203,9 @@ def toolCitationText() {
             "Tools used in the workflow included:",
             "FastQC (Andrews 2010),",
             params.skip_trimming ? "" : (params.trimmer == 'fastp' ? "fastp (Chen et al. 2018)," : "Trim Galore (Krueger) and Cutadapt (Martin 2011),"),
-            "meRanTK (Rieder et al. 2016) with " + (params.aligner == 'star' ? "STAR (Dobin et al. 2013)," : "HISAT2 (Kim et al. 2019),"),
+            "meRanTK (Rieder et al. 2016) with " + [star: "STAR (Dobin et al. 2013),", hisat2: "HISAT2 (Kim et al. 2019),", bowtie2: "Bowtie2 (Langmead and Salzberg 2012),"][params.aligner],
+            params.aligner == 'bowtie2' && !params.transcript_fasta ? "gffread (Pertea and Pertea 2020)," : "",
+            params.annotate_structure && !params.skip_annotate ? "ViennaRNA (Lorenz et al. 2011)," : "",
             "SAMtools (Danecek et al. 2021),",
             "MultiQC (Ewels et al. 2016)",
             "."
@@ -217,7 +219,13 @@ def toolBibliographyText() {
             "<li>Andrews S, (2010) FastQC, URL: https://www.bioinformatics.babraham.ac.uk/projects/fastqc/).</li>",
             params.skip_trimming ? "" : (params.trimmer == 'fastp' ? "<li>Chen S, Zhou Y, Chen Y, Gu J. (2018) fastp: an ultra-fast all-in-one FASTQ preprocessor. Bioinformatics, 34(17), i884-i890. doi: 10.1093/bioinformatics/bty560</li>" : "<li>Martin M. (2011) Cutadapt removes adapter sequences from high-throughput sequencing reads. EMBnet.journal, 17(1), 10-12. doi: 10.14806/ej.17.1.200</li>"),
             "<li>Rieder D, Amort T, Kugler E, Lusser A, Trajanoski Z. (2016) meRanTK: methylated RNA analysis ToolKit. Bioinformatics, 32(5), 782-785. doi: 10.1093/bioinformatics/btv647</li>",
-            params.aligner == 'star' ? "<li>Dobin A, Davis CA, Schlesinger F, et al. (2013) STAR: ultrafast universal RNA-seq aligner. Bioinformatics, 29(1), 15-21. doi: 10.1093/bioinformatics/bts635</li>" : "<li>Kim D, Paggi JM, Park C, Bennett C, Salzberg SL. (2019) Graph-based genome alignment and genotyping with HISAT2 and HISAT-genotype. Nat Biotechnol, 37(8), 907-915. doi: 10.1038/s41587-019-0201-4</li>",
+            [
+                star: "<li>Dobin A, Davis CA, Schlesinger F, et al. (2013) STAR: ultrafast universal RNA-seq aligner. Bioinformatics, 29(1), 15-21. doi: 10.1093/bioinformatics/bts635</li>",
+                hisat2: "<li>Kim D, Paggi JM, Park C, Bennett C, Salzberg SL. (2019) Graph-based genome alignment and genotyping with HISAT2 and HISAT-genotype. Nat Biotechnol, 37(8), 907-915. doi: 10.1038/s41587-019-0201-4</li>",
+                bowtie2: "<li>Langmead B, Salzberg SL. (2012) Fast gapped-read alignment with Bowtie 2. Nat Methods, 9(4), 357-359. doi: 10.1038/nmeth.1923</li>"
+            ][params.aligner],
+            params.aligner == 'bowtie2' && !params.transcript_fasta ? "<li>Pertea G, Pertea M. (2020) GFF Utilities: GffRead and GffCompare. F1000Research, 9, ISCB Comm J-304. doi: 10.12688/f1000research.23297.2</li>" : "",
+            params.annotate_structure && !params.skip_annotate ? "<li>Lorenz R, Bernhart SH, Höner zu Siederdissen C, et al. (2011) ViennaRNA Package 2.0. Algorithms Mol Biol, 6, 26. doi: 10.1186/1748-7188-6-26</li>" : "",
             "<li>Danecek P, Bonfield JK, Liddle J, et al. (2021) Twelve years of SAMtools and BCFtools. Gigascience, 10(2), giab008. doi: 10.1093/gigascience/giab008</li>",
             "<li>Ewels, P., Magnusson, M., Lundin, S., & Käller, M. (2016). MultiQC: summarize analysis results for multiple tools and samples in a single report. Bioinformatics , 32(19), 3047–3048. doi: /10.1093/bioinformatics/btw354</li>"
         ].findAll { it }.join(' ').trim()

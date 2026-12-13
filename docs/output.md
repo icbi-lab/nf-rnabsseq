@@ -13,11 +13,12 @@ The pipeline is built using [Nextflow](https://www.nextflow.io/) and processes d
 - [Reference](#reference) - prepared reference and bisulfite index (optional output)
 - [FastQC](#fastqc) - Read QC before and after trimming
 - [Trim Galore / fastp](#trimming) - Adapter and quality trimming
-- [Alignment (meRanGs / meRanGh)](#alignment) - Bisulfite alignment, alignment summary, plots, m-bias
+- [Alignment (meRanGs / meRanGh / meRanT)](#alignment) - Bisulfite alignment, alignment summary, plots, m-bias
 - [samtools](#samtools) - Alignment statistics
-- [m5C calling (meRanCall)](#m5c-calling) - m5C sites, summary and plots
-- [Annotation (meRanAnnotate)](#annotation) - Genes / transcripts overlapping the sites
-- [Comparison of groups (meRanCompare)](#comparison-of-groups) - Differential methylation
+- [m5C calling (meRanCall)](#m5c-calling) - m5C sites, gene conversion rates, summary and plots
+- [Joint analysis (merantk joint)](#joint-analysis---diff_method-betabinomial) - Consensus calls per group, beta-binomial differential methylation
+- [Annotation (meRanAnnotate)](#annotation) - Gene, region, motif, known sites, SNPs and RNA structure of the sites
+- [Comparison of groups (meRanCompare)](#comparison-of-groups) - Differential methylation (CMH test)
 - [MultiQC](#multiqc) - Aggregate report describing results and QC from the whole pipeline
 - [Pipeline information](#pipeline-information) - Report metrics generated during the workflow execution
 
@@ -50,8 +51,11 @@ The pipeline is built using [Nextflow](https://www.nextflow.io/) and processes d
 <details markdown="1">
 <summary>Output files</summary>
 
-- `trimgalore/logs/` or `fastp/`
-  - `*_trimming_report.txt`, `*.json`, `*.html`: trimming reports (the reads themselves with `--save_trimmed`).
+- `trimgalore/logs/` (Trim Galore)
+  - `*_trimming_report.txt`, `*_trimming_report.json`: trimming reports per read file.
+- `trimgalore/` (with `--save_trimmed`): the trimmed reads (`*.fq.gz`).
+- `fastp/` (`--trimmer fastp`)
+  - `*.json`, `*.html`, `*.log`: fastp reports (the trimmed reads, `*.fastq.gz`, with `--save_trimmed`).
 
 </details>
 
@@ -94,12 +98,15 @@ The plot (`_stats.png`) shows the outcome per read pair, the properties of the u
   - `<sample>.txt`: all sites that passed the filters (tab separated, header line starts with `#`).
   - `<sample>_FDR_<level>.txt`: the sites significant at the FDR level (`--call_fdr`), with the adjusted p-value.
   - `<sample>.bed`, `<sample>_FDR_<level>.bed`, `*_narrowPeak.bed`: BED6+3 and narrowPeak files of the sites for genome browsers.
+  - `<sample>_gene_cr.tsv`: the conversion rate of every gene (`gene`, unconverted `C`, `C+T`, `conversion_rate`), with `--call_gene_conv_rate`.
   - `<sample>_stats.tsv`, `<sample>_stats.png`, `<sample>_hist.tsv`: summary table, plot and its numbers.
   - `<sample>.merantk.log`: the log.
 
+For transcriptome alignments (`--aligner bowtie2`) there are no BED / narrowPeak files (the sites are in transcript coordinates).
+
 </details>
 
-Columns of the result table: `#chr`, `position` (1-based), `strand`, `refbase`, `coverage`, `methylated Cs`, `methylation rate`, `mutated bases`, `mutation rate`, `conversion rate (gene)`, `signal to noise`, `most common base`, `its count`, `state` (`M` methylated reference C, `MV` other reference base: probably a variant), `Wilson CI` bounds, p-values (`p-value_mState`, `p-value_mRate`, adjusted in the FDR file), `score`, the sequence context, the gene and the site name. See the meRanTK documentation for the details.
+Columns of the result table: `#SeqID`, `refPos` (1-based), `refStrand`, `refBase`, `cov` (coverage), `C_count` (unconverted Cs), `methRate`, `mut_count` and `mutRate` (other bases), `CR` (conversion rate of the gene), `SNR` (signal to noise), `CalledBase` and `CB_count` (most common base and its count), `state` (`M` methylated reference C, `MV` other reference base: probably a variant or a sequencing error), `95_CI_lower` / `95_CI_upper` (Wilson interval of the rate), `p-value_mState` and `p-value_mRate` (adjusted in the FDR file), `score`, `seqContext`, `geneName` and `candidateName`. See the meRanTK documentation for the details.
 
 The summary describes where the aligned bases went (low quality, mate overlap counted once, duplicates, reads above the C cutoff, counted), the coverage of the reference Cs, the C->T conversion rate (overall, analysed sites, per gene: median and 5th/95th percentile, intergenic) and the number of calls (by state, at the FDR, methylation rate and coverage of the M sites). The conversion rate of the spike-ins or of the 18S/28S rRNA, in contrast, should be above 99%; a low gene conversion rate makes the calling less reliable. The plot shows the same: the fate of the bases, the coverage of the reference Cs, the gene conversion rates and the methylation rates of the M sites.
 
@@ -109,7 +116,7 @@ The summary describes where the aligned bases went (low quality, mate overlap co
 <summary>Output files</summary>
 
 - `joint/`
-  - `consensus_<group>.tsv`: pooled test and call of every group at the union of the sites: counts, methylation rate, background, supporting replicates, p-value, adjusted p-value, `called`, and the counts of every replicate.
+  - `consensus_<group>.tsv`: pooled test and call of every group at the union of the sites: counts (`cov`, `C_count`), `methRate`, background (`nonconvRate`), replicates covering and supporting the site, `p-value`, `p-value_adj`, `called`, and the counts of every replicate. Only sites with a reference C are tested (`--joint_non_c_ref` to test all).
   - `diff_<A>_vs_<B>.tsv`: differential methylation (difference = A - B): counts and rates, log2 fold change, dispersion, p-value, adjusted p-value (after independent filtering), method and `significant`.
   - `diff_<A>_vs_<B>.png`: volcano plot and difference by coverage.
   - `joint_stats.tsv`, `joint_hist.tsv`: summary and the numbers behind it.
@@ -118,15 +125,16 @@ The summary describes where the aligned bases went (low quality, mate overlap co
 
 ### Annotation
 
-Not run for transcriptome alignments (the sites are in transcript coordinates and the gene is part of the call table).
+For transcriptome alignments (`--aligner bowtie2`) only with `--annotate_structure` (the structure columns, folded on the transcript sequence): the sites are in transcript coordinates and the gene is part of the call table.
 
 <details markdown="1">
 <summary>Output files</summary>
 
 - `annotation/<sample>/`
-  - `<sample>.annotated.txt`: the sites of the FDR file (all sites without `--call_fdr`) with `gene_id`, `gene_name`, `gene_type`, `region`, `metagene` (0-1 5'UTR, 1-2 CDS, 2-3 3'UTR), `motif` and, if requested, `known_site`, `snp`, `struct_paired` and `struct_pair_prob`.
+  - `<sample>.annotated.txt`: the sites of the FDR file (all sites without `--call_fdr`) with `gene_id`, `gene_name`, `gene_type`, `region`, `metagene` (0-1 5'UTR, 1-2 CDS, 2-3 3'UTR), `motif` and, if requested, `known_site`, `snp`, `struct_unpaired` (probability that the site is unpaired) and `struct_flag` (1: site in a stable stem, see `--annotate_struct_max_unpaired`).
   - `<sample>_annot_stats.tsv`, `<sample>_annot_hist.tsv`, `<sample>_annot_stats.png`: summary of the regions, gene biotypes (sites and genes per biotype), motif classes, known sites and structure, histograms and plot (regions, gene biotypes, position along the mRNA as histogram and density curve, sequence logo, region by biotype).
   - `<sample>_logo.png`, `<sample>_logo_pfm.tsv`: sequence logo of the sites (`--annotate_logo_flank` bases on each side of the C, RNA strand; letter height = information content with small-sample correction) and its count matrix.
+  - `<sample>_logo_unflagged.png`, `<sample>_logo_unflagged_pfm.tsv`: the same without the sites flagged by the structure analysis (`--annotate_structure`).
 
 </details>
 
@@ -172,10 +180,10 @@ Results generated by MultiQC collate pipeline QC from supported tools e.g. FastQ
 <summary>Output files</summary>
 
 - `pipeline_info/`
-  - Reports generated by Nextflow: `execution_report.html`, `execution_timeline.html`, `execution_trace.txt` and `pipeline_dag.dot`/`pipeline_dag.svg`.
-  - Reports generated by the pipeline: `pipeline_report.html`, `pipeline_report.txt` and `software_versions.yml`. The `pipeline_report*` files will only be present if the `--email` / `--email_on_fail` parameter's are used when running the pipeline.
-  - Reformatted samplesheet files used as input to the pipeline: `samplesheet.valid.csv`.
-  - Parameters used by the pipeline run: `params.json`.
+  - Reports generated by Nextflow: `execution_report_<date>.html`, `execution_timeline_<date>.html`, `execution_trace_<date>.txt` and `pipeline_dag_<date>.html`.
+  - Software versions of all steps: `rnabsseq_software_mqc_versions.yml` (also in the MultiQC report).
+  - Reports generated by the pipeline: `pipeline_report.html` and `pipeline_report.txt`, only if the `--email` / `--email_on_fail` parameters are used.
+  - Parameters used by the pipeline run: `params_<date>.json`.
 
 </details>
 

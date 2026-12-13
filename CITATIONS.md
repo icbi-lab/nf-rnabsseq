@@ -14,7 +14,7 @@
 
 > Andrews, S. (2010). FastQC: A Quality Control Tool for High Throughput Sequence Data [Online].
 
-- [meRanTK](https://doi.org/10.1186/s12864-016-2542-6)
+- [meRanTK](https://pubmed.ncbi.nlm.nih.gov/26543174/) (the pipeline uses meRanTK 2, [github.com/icbi-lab/meRanTK2](https://github.com/icbi-lab/meRanTK2))
 
 > Rieder D, Amort T, Kugler E, Lusser A, Trajanoski Z. meRanTK: methylated RNA analysis ToolKit. Bioinformatics. 2016 Mar 1;32(5):782-5. doi: 10.1093/bioinformatics/btv647.
 
@@ -25,6 +25,18 @@
 - [HISAT2](https://pubmed.ncbi.nlm.nih.gov/31375807/)
 
 > Kim D, Paggi JM, Park C, Bennett C, Salzberg SL. Graph-based genome alignment and genotyping with HISAT2 and HISAT-genotype. Nat Biotechnol. 2019 Aug;37(8):907-915. doi: 10.1038/s41587-019-0201-4.
+
+- [Bowtie2](https://pubmed.ncbi.nlm.nih.gov/22388286/)
+
+> Langmead B, Salzberg SL. Fast gapped-read alignment with Bowtie 2. Nat Methods. 2012 Mar 4;9(4):357-9. doi: 10.1038/nmeth.1923.
+
+- [ViennaRNA](https://pubmed.ncbi.nlm.nih.gov/22115189/)
+
+> Lorenz R, Bernhart SH, Höner Zu Siederdissen C, Tafer H, Flamm C, Stadler PF, Hofacker IL. ViennaRNA Package 2.0. Algorithms Mol Biol. 2011 Nov 24;6:26. doi: 10.1186/1748-7188-6-26.
+
+- [gffread](https://pubmed.ncbi.nlm.nih.gov/32489650/)
+
+> Pertea G, Pertea M. GFF Utilities: GffRead and GffCompare. F1000Res. 2020 Apr 28;9:ISCB Comm J-304. doi: 10.12688/f1000research.23297.2.
 
 - [Trim Galore](https://www.bioinformatics.babraham.ac.uk/projects/trim_galore/)
 

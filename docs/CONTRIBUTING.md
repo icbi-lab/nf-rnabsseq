@@ -20,8 +20,8 @@ This page describes the recommended nf-core way to contribute to both icbi/rnabs
 To contribute code to any nf-core pipeline:
 
 - [ ] Ensure you have Nextflow, nf-core tools, and nf-test installed. See the [nf-core/tools repository](https://github.com/nf-core/tools) for instructions.
-- [ ] Check whether a GitHub [issue](https://github.com/icbi/rnabsseq/issues) about your idea already exists. If an issue does not exist, create one so that others are aware you are working on it.
-- [ ] [Fork](https://help.github.com/en/github/getting-started-with-github/fork-a-repo) the [icbi/rnabsseq repository](https://github.com/icbi/rnabsseq) to your GitHub account.
+- [ ] Check whether a GitHub [issue](https://github.com/icbi-lab/nf-rnabsseq/issues) about your idea already exists. If an issue does not exist, create one so that others are aware you are working on it.
+- [ ] [Fork](https://help.github.com/en/github/getting-started-with-github/fork-a-repo) the [icbi-lab/nf-rnabsseq repository](https://github.com/icbi-lab/nf-rnabsseq) to your GitHub account.
 - [ ] Create a branch on your forked repository and make your changes following [pipeline conventions](#pipeline-contribution-conventions) (if applicable).
 - [ ] To fix major bugs, name your branch `patch` and follow the [patch release](#patch-release) process.
 - [ ] Update relevant documentation within the `docs/` folder, use nf-core/tools to update `nextflow_schema.json`, and update `CITATIONS.md`.
@@ -41,18 +41,12 @@ Once you have made your changes, run the pipeline with nf-test to test them loca
 For additional information, use the `--verbose` flag to view the Nextflow console log output.
 
 ```bash
-nf-test test --tag test --profile +docker --verbose
+nf-test test --tag pipeline --profile +docker --verbose     # or +singularity, +conda
 ```
 
-If you have added new functionality, ensure you update the test assertions in the `.nf.test` files in the `tests/` directory.
-Update the snapshots with the following command:
+This runs the two pipeline tests in `tests/`: `default.nf.test` (`-profile test`, genome aligner STAR) and `transcriptome.nf.test` (`-profile test_transcriptome`, Bowtie2). They assert on the outputs rather than on snapshots; if you have added new functionality, extend the assertions in these files. The genome test needs about 3 GB of disk space (the two STAR indexes).
 
-```bash
-nf-test test --tag test --profile +docker --verbose --update-snapshots
-```
-
-When you create a pull request with changes, GitHub Actions will run automatic tests.
-Pull requests are typically reviewed when these tests are passing.
+The GitLab CI of the pipeline (`.gitlab-ci.yml`) runs `nf-core pipelines lint` and both tests (conda environments, the Nextflow version given there) on every push and merge request. Pull requests are typically reviewed when these tests are passing.
 
 Two types of tests are typically run:
 
@@ -70,10 +64,9 @@ For more information about linting tests, see [nf-core/tools API documentation](
 
 #### Pipeline tests
 
-Each nf-core pipeline should be set up with a minimal set of test data.
-GitHub Actions runs the pipeline on this data to ensure it runs through and exits successfully.
+The pipeline has a small synthetic test data set (`assets/testdata`).
+The CI runs the pipeline on this data to ensure it runs through and exits successfully.
 If there are any failures then the automated tests fail.
-These tests are run with the latest available version of Nextflow and the minimum required version specified in the pipeline code.
 
 ### Patch release
 
@@ -158,4 +151,4 @@ If you update images or graphics, follow the nf-core [style guidelines](https://
 
 ### meRanTK processes
 
-The meRanTK processes live in `modules/local/merantk/` and run in one container (`--container_merantk`, see `docs/usage.md`). Their command line options are documented in the meRanTK repository; new options are passed through `ext.args` in `conf/modules.config` (built from `params.*`) and must be added to `nextflow.config`, `nextflow_schema.json` (`nf-core pipelines schema build`) and `docs/usage.md`. The test profile (`-profile test`) uses the synthetic data set of `assets/testdata`; regenerate it with `assets/testdata/make_testdata.py`.
+The meRanTK processes live in `modules/local/merantk/` and share one software environment: `modules/local/merantk/environment.yml` (conda) and the Seqera Containers image built from it (Docker / Singularity; the URLs are in every `modules/local/merantk/*/main.nf` and in `conf/modules.config`), or another image with `--container_merantk` (see `docs/usage.md`). When the environment changes, build a new image on [Seqera Containers](https://seqera.io/containers/) from the environment file and update the URLs in all of these places. Their command line options are documented in the meRanTK repository; new options are passed through `ext.args` in `conf/modules.config` (built from `params.*`) and must be added to `nextflow.config`, `nextflow_schema.json` (`nf-core pipelines schema build`) and `docs/usage.md`. The test profile (`-profile test`) uses the synthetic data set of `assets/testdata`; regenerate it with `assets/testdata/make_testdata.py`.

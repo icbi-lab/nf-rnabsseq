@@ -1,6 +1,6 @@
 {
     "name": "icbi/rnabsseq",
-    "homePage": "https://github.com/icbi/rnabsseq",
+    "homePage": "https://github.com/icbi-lab/nf-rnabsseq",
     "repos": {
         "https://github.com/nf-core/modules.git": {
             "modules": {

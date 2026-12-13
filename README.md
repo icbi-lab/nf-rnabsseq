@@ -22,7 +22,7 @@ Every step can be skipped or tuned with parameters, see [usage](docs/usage.md).
 ## Usage
 
 > [!NOTE]
-> If you are new to Nextflow and nf-core, please refer to [this page](https://nf-co.re/docs/get_started/environment_setup/overview) on how to set-up Nextflow. Make sure to [test your setup](https://nf-co.re/docs/get_started/run-your-first-pipeline) with `-profile test` before running the workflow on actual data.
+> The pipeline needs Nextflow 26.10.0 or later. If you are new to Nextflow and nf-core, please refer to [this page](https://nf-co.re/docs/get_started/environment_setup/overview) on how to set-up Nextflow. Make sure to [test your setup](https://nf-co.re/docs/get_started/run-your-first-pipeline) with `-profile test` before running the workflow on actual data.
 
 First, prepare a samplesheet with your input data that looks as follows:
 
@@ -41,30 +41,30 @@ Each row represents a pair of fastq files (paired end) or a single fastq file (s
 Now, you can run the pipeline using:
 
 ```bash
-nextflow run icbi/rnabsseq \
-   -profile <docker/singularity/.../institute> \
+nextflow run icbi-lab/nf-rnabsseq -r 1.0.0rc1 \
+   -profile <docker/singularity/conda/.../institute> \
    --input samplesheet.csv \
    --genome_fasta genome.fa.gz \
    --gtf annotation.gtf.gz \
    --outdir <OUTDIR>
 ```
 
-The meRanTK steps run in one container image (Seqera Containers) or conda environment with meRanTK 2 and the aligners, see the [usage documentation](docs/usage.md#the-merantk-container). Try the pipeline on the small synthetic data set with `-profile test,<docker/singularity/conda>`.
+The meRanTK steps run in one container image (Seqera Containers) or conda environment with meRanTK 2 and the aligners, see the [usage documentation](docs/usage.md#the-merantk-container). Try the pipeline on the small synthetic data set with `-profile test,<docker/singularity/conda>` (genome aligner) or `-profile test_transcriptome,<docker/singularity/conda>` (transcriptome aligner).
 
 > [!WARNING]
 > Please provide pipeline parameters via the CLI or Nextflow `-params-file` option. Custom config files including those provided by the `-c` Nextflow option can be used to provide any configuration _**except for parameters**_; see [docs](https://nf-co.re/docs/running/run-pipelines#using-parameter-files).
 
 ## Pipeline output
 
-The results, documented in [output](docs/output.md), are written to `--outdir`: the alignments, the m5C calls, the annotated calls, the comparison of the groups and the MultiQC report (`multiqc/multiqc_report.html`).
+The results, documented in [output](docs/output.md), are written to `--outdir`: the alignments, the m5C calls, the annotated calls, the comparisons of the groups (`merancompare/`, `joint/`) and the MultiQC report (`multiqc/multiqc_report.html`).
 
 ## Credits
 
-icbi/rnabsseq was originally written by Dietmar Rieder. It is the successor of the `nf-RNA-BSseq` pipeline of the ICBI and uses meRanTK, a toolkit by Dietmar Rieder, based on [Rieder et al. (2016)](https://doi.org/10.1186/s12864-016-2542-6).
+icbi/rnabsseq was originally written by Dietmar Rieder. It is the successor of the `nf-RNA-BSseq` pipeline of the ICBI and uses meRanTK, a toolkit by Dietmar Rieder, based on [Rieder et al. (2016)](https://doi.org/10.1093/bioinformatics/btv647).
 
 ## Contributions and Support
 
-If you would like to contribute to this pipeline, please see the [contributing guidelines](docs/CONTRIBUTING.md).
+If you would like to contribute to this pipeline, please see the [contributing guidelines](docs/CONTRIBUTING.md). Questions and problems: [issues](https://github.com/icbi-lab/nf-rnabsseq/issues).
 
 ## Citations
 

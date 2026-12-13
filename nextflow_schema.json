@@ -133,7 +133,7 @@
                 "container_merantk": {
                     "type": "string",
                     "description": "Container image for the meRanTK processes instead of the default Seqera Containers image, e.g. a local `.sif` file built from `merantk.def` of a meRanTK 2 release.",
-                    "help_text": "By default the meRanTK processes use the Seqera Containers image of meRanTK 2.0.0rc2 (Docker or Singularity, depending on the profile). To use your own, build it from a meRanTK 2 release tag, e.g. `apptainer build merantk-py-v2.0.0rc2.sif merantk.def`, and pass the path here.",
+                    "help_text": "By default the meRanTK processes use the Seqera Containers image of meRanTK 2.0.0rc2 (Docker or Singularity, depending on the profile), or the conda environment `modules/local/merantk/environment.yml` with `-profile conda`/`mamba`. The STAR of the image needs a CPU with AVX2 (most x86-64 CPUs since 2013-2015); on older CPUs use the conda environment, which pins a STAR build that also runs without AVX2. To use your own image, build it from a meRanTK 2 release tag, e.g. `apptainer build merantk-py-v2.0.0rc2.sif merantk.def`, and pass the path here.",
                     "fa_icon": "fas fa-box"
                 }
             }
@@ -190,6 +190,13 @@
                     "description": "Quality cutoff for two-colour (NextSeq/NovaSeq) 3' trimming (Trim Galore --nextseq).",
                     "minimum": 0
                 },
+                "trim_min_length": {
+                    "type": "integer",
+                    "default": 20,
+                    "minimum": 0,
+                    "description": "Minimum read length after trimming; shorter reads (with paired-end data: pairs with a mate shorter than this) are dropped. 0: the trimmer's own default.",
+                    "help_text": "Passed as `--length` to Trim Galore and as `--length_required` to fastp. Very short reads align ambiguously in the three-letter alphabet of bisulfite reads: libraries with many reads of about 20 nt (e.g. degraded RNA, rRNA fragments) can produce false calls from misplaced reads that keep unconverted Cs. Raise it (e.g. to 30) for such libraries; check the read length distribution of the trimmed reads in the FastQC report."
+                },
                 "adapter_r1": {
                     "type": "string",
                     "description": "Adapter sequence of read 1 (default: automatic detection)."
@@ -223,7 +230,7 @@
                         "hisat2",
                         "bowtie2"
                     ],
-                    "help_text": "The genome aligners give genomic coordinates (BED files, gene conversion rates, annotation). meRanT aligns to the transcripts: the sites are in transcript coordinates, there is no genomic annotation step and no gene specific conversion rate."
+                    "help_text": "The genome aligners give genomic coordinates (BED files, genomic annotation). meRanT aligns to the transcripts: the sites are in transcript coordinates, there are no BED files and no genomic annotation step (only `--annotate_structure`, folded on the transcript sequence); the gene specific conversion rates use the gene each read was aligned to."
                 },
                 "strandedness": {
                     "type": "string",
@@ -260,7 +267,7 @@
                 },
                 "extra_align_args": {
                     "type": "string",
-                    "description": "Additional arguments passed to `merantk gs align` / `merantk gh align`."
+                    "description": "Additional arguments passed to `merantk gs align` / `merantk gh align` / `merantk t align` (e.g. `--star-opt NAME=VALUE` for STAR, `--mode end-to-end` for Bowtie2)."
                 }
             }
         },
@@ -317,7 +324,7 @@
                 },
                 "call_gene_conv_rate": {
                     "type": "boolean",
-                    "description": "Estimate and use gene specific conversion rates (needs the GTF).",
+                    "description": "Estimate and use gene specific conversion rates (genome alignments: genes of the GTF; transcriptome alignments: the gene of each read).",
                     "default": true
                 },
                 "call_error_interval": {
@@ -416,7 +423,7 @@
             "title": "Annotation and group comparison",
             "type": "object",
             "fa_icon": "fas fa-balance-scale",
-            "description": "meRanAnnotate and meRanCompare.",
+            "description": "meRanAnnotate, meRanCompare and the joint analysis (merantk joint).",
             "properties": {
                 "skip_annotate": {
                     "type": "boolean",
@@ -614,6 +621,11 @@
                     "maximum": 1,
                     "default": 0.1,
                     "description": "Joint differential test: minimum absolute difference of the methylation rates for a site to be significant."
+                },
+                "joint_non_c_ref": {
+                    "type": "boolean",
+                    "description": "Joint consensus: also test sites whose reference base is not a C (call state MV, a C read at a reference T/A/G).",
+                    "help_text": "By default only reference Cs are tested: an unconverted C at another reference base is a variant or a sequencing error, not evidence of m5C (on HeLa data, 83% of such consensus calls had a GG directly 5', a known Illumina error context, and none was supported by UBS-seq). Use it when the samples carry known variants that create a C (e.g. a reference T that is a C in the cell line) and these sites should be tested."
                 },
                 "extra_joint_args": {
                     "type": "string",
