@@ -58,7 +58,7 @@ template:
   name: rnabsseq
   description: RNA bisulfite sequencing (m5C) analysis with meRanTK - QC, trimming, alignment, m5C calling, annotation and differential methylation
   author: Dietmar Rieder
-  version: 1.0.0rc1
+  version: 1.0.0dev
   force: true
   outdir: nf-rnabsseq
   skip_features:
