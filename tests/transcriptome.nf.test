@@ -3,10 +3,9 @@ nextflow_pipeline {
     name "Test pipeline with the transcriptome aligner (meRanT)"
     script "../main.nf"
     tag "pipeline"
+    profile "test_transcriptome"
 
     test("-profile test_transcriptome") {
-
-        options "-profile test_transcriptome"
 
         when {
             params {

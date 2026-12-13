@@ -1,0 +1,100 @@
+# GitLab CI of icbi/rnabsseq: nf-core lint and the nf-test pipeline tests (genome and transcriptome).
+#
+# The jobs run in a miniforge image on a Podman runner (Docker executor). Nextflow cannot start the
+# pipeline's own containers inside the job container without nested, privileged Podman, so the pipeline
+# runs with its conda environments instead (NXF_CONDA_ENABLED; the meRanTK modules use
+# modules/local/merantk/environment.yml, the same packages as the Seqera Containers image).
+# The tools and the conda environments are cached between jobs.
+#
+# The test profiles limit tasks to 4 CPUs and 15 GB (conf/test*.config): the runner needs at least that.
+
+workflow:
+  rules:
+    # merge request pipelines, or branch pipelines when no merge request is open, and tags
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS
+      when: never
+    - if: $CI_COMMIT_BRANCH
+    - if: $CI_COMMIT_TAG
+
+stages:
+  - lint
+  - test
+
+variables:
+  # versions of the CI tools (the manifest requires Nextflow >= 25.10.4)
+  NEXTFLOW_VERSION: "25.10.4"
+  NF_TEST_VERSION: "0.9.5"
+  NF_CORE_VERSION: "4.2.2"
+  TOOLS_ENV: $CI_PROJECT_DIR/.ci/tools
+  CONDA_PKGS_DIRS: $CI_PROJECT_DIR/.ci/conda-pkgs
+  NXF_HOME: $CI_PROJECT_DIR/.ci/nextflow
+  NXF_ANSI_LOG: "false"
+  NFT_WORKDIR: $CI_PROJECT_DIR/.nf-test
+
+.tools-cache: &tools-cache
+  key: tools-$NEXTFLOW_VERSION-$NF_TEST_VERSION-$NF_CORE_VERSION
+  paths:
+    - .ci/tools
+    - .ci/nextflow
+
+default:
+  image: docker.io/condaforge/miniforge3:26.9.4-2
+  interruptible: true
+  before_script:
+    - |
+      if [ ! -x "$TOOLS_ENV/bin/nf-test" ]; then
+        mamba create -y -q -p "$TOOLS_ENV" --override-channels -c conda-forge -c bioconda \
+          "nextflow=$NEXTFLOW_VERSION" "nf-test=$NF_TEST_VERSION" "nf-core=$NF_CORE_VERSION" openjdk=17
+      fi
+    - export PATH="$TOOLS_ENV/bin:$PATH"
+    - nextflow -version
+  cache:
+    - *tools-cache
+
+lint:
+  stage: lint
+  script:
+    - nextflow config -flat . > /dev/null
+    - nf-core pipelines lint --dir . --markdown lint_results.md
+  artifacts:
+    when: always
+    paths:
+      - lint_results.md
+    expire_in: 1 week
+
+.nf-test:
+  stage: test
+  variables:
+    NXF_CONDA_ENABLED: "true"
+    NXF_CONDA_CACHEDIR: $CI_PROJECT_DIR/.ci/conda-envs
+  cache:
+    - *tools-cache
+    - key:
+        prefix: conda-envs
+        files:
+          - modules/local/merantk/environment.yml
+          - modules.json
+      paths:
+        - .ci/conda-envs
+  script:
+    - nf-test test --ci --verbose --junitxml=nf-test.xml "$NF_TEST_FILE"
+  artifacts:
+    when: always
+    reports:
+      junit: nf-test.xml
+    paths:
+      - nf-test.xml
+      - .nf-test/tests/*/meta/nextflow.log
+      - .nf-test/tests/*/output/pipeline_info/
+    expire_in: 1 week
+
+nf-test:genome:
+  extends: .nf-test
+  variables:
+    NF_TEST_FILE: tests/default.nf.test
+
+nf-test:transcriptome:
+  extends: .nf-test
+  variables:
+    NF_TEST_FILE: tests/transcriptome.nf.test

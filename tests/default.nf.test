@@ -33,7 +33,7 @@ nextflow_pipeline {
                 { assert file("$out/joint/diff_KO_vs_WT.tsv").exists() },
                 { assert file("$out/joint/consensus_WT.tsv").exists() },
                 // classification of the sites, with SNPs, known sites and structure
-                { assert path("$out/annotation/WT_1/WT_1.annotated.txt").readLines()[0].endsWith("struct_pair_prob") },
+                { assert path("$out/annotation/WT_1/WT_1.annotated.txt").readLines()[0].endsWith("struct_flag") },
                 { assert file("$out/annotation/WT_1/WT_1_annot_stats.png").exists() },
                 { assert path("$out/multiqc/multiqc_report.html").exists() }
             )
