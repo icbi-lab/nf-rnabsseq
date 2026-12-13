@@ -5,7 +5,7 @@ channels:
   - bioconda
 dependencies:
   - conda-forge::python=3.12.16
-  - bioconda::star=2.7.11b
+  - bioconda::star=2.7.11b=h5ca1c30_6
   - bioconda::hisat2=2.2.3
   - bioconda::bowtie2=2.5.5
   - bioconda::samtools=1.24
