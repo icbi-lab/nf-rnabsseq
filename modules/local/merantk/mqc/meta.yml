@@ -1,0 +1,54 @@
+name: merantk_mqc
+description: Convert the meRanTK alignment and calling summaries to MultiQC custom content
+keywords: [rna-bsseq, m5C, merantk]
+tools:
+  - merantk:
+      description: meRanTK 2, RNA bisulfite sequencing toolkit
+      homepage: https://gitlab.i-med.ac.at/riederd/meRanTK
+      licence: ["GPL-3.0-or-later"]
+      identifier: ""
+input:
+  - - meta:
+        type: map
+        description: Groovy Map containing sample information
+    - align_stats:
+        type: file
+        description: Alignment summary table
+        pattern: "*_stats.tsv"
+        ontologies: []
+    - align_hist:
+        type: file
+        description: Alignment histograms
+        pattern: "*_hist.tsv"
+        ontologies: []
+    - call_stats:
+        type: file
+        description: meRanCall summary table
+        pattern: "*_stats.tsv"
+        ontologies: []
+    - call_hist:
+        type: file
+        description: meRanCall histograms
+        pattern: "*_hist.tsv"
+        ontologies: []
+    - annot_stats:
+        type: file
+        description: Annotation summary table (optional)
+        pattern: "*_annot_stats.tsv"
+        ontologies: []
+    - annot_hist:
+        type: file
+        description: Annotation histograms (optional)
+        pattern: "*_annot_hist.tsv"
+        ontologies: []
+output:
+  mqc:
+    - - meta:
+          type: map
+          description: Groovy Map containing sample information
+      - "*_mqc.{tsv,yaml}":
+          type: file
+          description: MultiQC custom content files
+          pattern: "*_mqc.{tsv,yaml}"
+          ontologies: []
+authors: ["@riederd"]

@@ -1,0 +1,58 @@
+name: merantk_t_id2gene
+description: Create the transcript to gene map of meRanT from a transcript FASTA and a GTF
+keywords: [rna-bsseq, transcriptome, merantk]
+tools:
+  - merantk:
+      description: meRanTK 2, RNA bisulfite sequencing toolkit
+      homepage: https://gitlab.i-med.ac.at/riederd/meRanTK
+      licence: ["GPL-3.0-or-later"]
+      identifier: ""
+input:
+  - - meta:
+        type: map
+        description: Groovy Map containing transcriptome information
+    - transcript_fasta:
+        type: file
+        description: Transcript FASTA (record names are the transcript_id of the GTF)
+        pattern: "*.{fa,fasta}"
+        ontologies: []
+  - - meta2:
+        type: map
+        description: Groovy Map containing annotation information
+    - gtf:
+        type: file
+        description: GTF annotation
+        pattern: "*.gtf"
+        ontologies: []
+output:
+  map:
+    - - meta:
+          type: map
+          description: Groovy Map containing transcriptome information
+      - "*.id2gene.txt":
+          type: file
+          description: Map of transcript id, gene and transcript length (tab separated)
+          pattern: "*.id2gene.txt"
+          ontologies: []
+  versions_merantk:
+    - - ${task.process}:
+          type: string
+          description: The name of the process
+      - merantk:
+          type: string
+          description: The name of the tool
+      - merantk --version | sed "s/merantk //":
+          type: eval
+          description: The expression to obtain the version of the tool
+topics:
+  versions:
+    - - ${task.process}:
+          type: string
+          description: The name of the process
+      - tool:
+          type: string
+          description: The name of the tool
+      - version:
+          type: eval
+          description: The expression to obtain the version of the tool
+authors: ["@riederd"]

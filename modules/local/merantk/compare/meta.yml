@@ -1,0 +1,73 @@
+name: merantk_compare
+description: Differential methylation between two groups of samples (meRanCompare)
+keywords: [rna-bsseq, m5C, merantk]
+tools:
+  - merantk:
+      description: meRanTK 2, RNA bisulfite sequencing toolkit
+      homepage: https://gitlab.i-med.ac.at/riederd/meRanTK
+      licence: ["GPL-3.0-or-later"]
+      identifier: ""
+input:
+  - - meta:
+        type: map
+        description: Groovy Map with the contrast, e.g. `[ id:'A_vs_B', group_a:'A', group_b:'B' ]`
+    - files_a:
+        type: file
+        description: meRanCall result files of group A
+        pattern: "*.txt"
+        ontologies: []
+    - files_b:
+        type: file
+        description: meRanCall result files of group B
+        pattern: "*.txt"
+        ontologies: []
+output:
+  results:
+    - - meta:
+          type: map
+          description: Groovy Map containing sample information
+      - "*/*.txt":
+          type: file
+          description: Result tables (unique to A / B, intersection, FDR filtered)
+          pattern: "*/*.txt"
+          ontologies: []
+  bed:
+    - - meta:
+          type: map
+          description: Groovy Map containing sample information
+      - "*/*.bed":
+          type: file
+          description: BED files of the result tables
+          pattern: "*/*.bed"
+          ontologies: []
+  log:
+    - - meta:
+          type: map
+          description: Groovy Map containing sample information
+      - "*.log":
+          type: file
+          description: Log file
+          pattern: "*.log"
+          ontologies: []
+  versions_merantk:
+    - - ${task.process}:
+          type: string
+          description: The name of the process
+      - merantk:
+          type: string
+          description: The name of the tool
+      - merantk --version | sed "s/merantk //":
+          type: eval
+          description: The expression to obtain the version of the tool
+topics:
+  versions:
+    - - ${task.process}:
+          type: string
+          description: The name of the process
+      - tool:
+          type: string
+          description: The name of the tool
+      - version:
+          type: eval
+          description: The expression to obtain the version of the tool
+authors: ["@riederd"]

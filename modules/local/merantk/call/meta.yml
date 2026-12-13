@@ -1,0 +1,134 @@
+name: merantk_call
+description: Call m5C sites (and variants) from RNA bisulfite alignments with meRanCall; summary table, histograms and plots
+keywords: [rna-bsseq, m5C, merantk]
+tools:
+  - merantk:
+      description: meRanTK 2, RNA bisulfite sequencing toolkit
+      homepage: https://gitlab.i-med.ac.at/riederd/meRanTK
+      licence: ["GPL-3.0-or-later"]
+      identifier: ""
+input:
+  - - meta:
+        type: map
+        description: Groovy Map containing sample information
+    - bam:
+        type: file
+        description: Sorted BAM file from the meRanTK aligners
+        pattern: "*.bam"
+        ontologies: []
+    - bai:
+        type: file
+        description: BAM index
+        pattern: "*.bai"
+        ontologies: []
+  - - meta:
+        type: map
+        description: Groovy Map containing sample information
+    - fasta:
+        type: file
+        description: Reference FASTA used for the alignment
+        pattern: "*.{fa,fasta}"
+        ontologies: []
+  - - meta:
+        type: map
+        description: Groovy Map containing sample information
+    - gtf:
+        type: file
+        description: GTF annotation (gene specific conversion rates; empty for transcriptome references)
+        pattern: "*.gtf"
+        ontologies: []
+output:
+  calls:
+    - - meta:
+          type: map
+          description: Groovy Map containing sample information
+      - "*.txt":
+          type: file
+          description: All called sites
+          pattern: "*.txt"
+          ontologies: []
+  calls_fdr:
+    - - meta:
+          type: map
+          description: Groovy Map containing sample information
+      - "*_FDR_*.txt":
+          type: file
+          description: Sites significant at the FDR threshold
+          pattern: "*_FDR_*.txt"
+          ontologies: []
+  bed:
+    - - meta:
+          type: map
+          description: Groovy Map containing sample information
+      - "*.bed":
+          type: file
+          description: BED6+3 / narrowPeak files of the calls
+          pattern: "*.bed"
+          ontologies: []
+  gene_cr:
+    - - meta:
+          type: map
+          description: Groovy Map containing sample information
+      - "*_gene_cr.tsv":
+          type: file
+          description: Conversion rate per gene (with gene specific conversion rates)
+          pattern: "*_gene_cr.tsv"
+          ontologies: []
+  stats:
+    - - meta:
+          type: map
+          description: Groovy Map containing sample information
+      - "*_stats.tsv":
+          type: file
+          description: Summary table
+          pattern: "*_stats.tsv"
+          ontologies: []
+  hist:
+    - - meta:
+          type: map
+          description: Groovy Map containing sample information
+      - "*_hist.tsv":
+          type: file
+          description: Histograms behind the plots
+          pattern: "*_hist.tsv"
+          ontologies: []
+  plot:
+    - - meta:
+          type: map
+          description: Groovy Map containing sample information
+      - "*_stats.png":
+          type: file
+          description: Summary plot
+          pattern: "*_stats.png"
+          ontologies: []
+  log:
+    - - meta:
+          type: map
+          description: Groovy Map containing sample information
+      - "*.log":
+          type: file
+          description: Log file
+          pattern: "*.log"
+          ontologies: []
+  versions_merantk:
+    - - ${task.process}:
+          type: string
+          description: The name of the process
+      - merantk:
+          type: string
+          description: The name of the tool
+      - merantk --version | sed "s/merantk //":
+          type: eval
+          description: The expression to obtain the version of the tool
+topics:
+  versions:
+    - - ${task.process}:
+          type: string
+          description: The name of the process
+      - tool:
+          type: string
+          description: The name of the tool
+      - version:
+          type: eval
+          description: The expression to obtain the version of the tool
+authors: ["@riederd"]

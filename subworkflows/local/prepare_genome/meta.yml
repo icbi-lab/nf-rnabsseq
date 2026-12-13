@@ -1,0 +1,43 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/subworkflows/yaml-schema.json
+name: "prepare_genome"
+description: Decompress the reference, add extra sequences (spike-ins) and build the bisulfite meRanTK index
+keywords: [reference, index, rna-bsseq, merantk]
+components:
+  - gunzip
+  - custom/catadditionalfasta
+  - samtools/faidx
+  - merantk/gs/mkbsidx
+  - merantk/gh/mkbsidx
+input:
+  - fasta:
+      type: string
+      description: Genome FASTA (may be gzipped)
+  - gtf:
+      type: string
+      description: GTF annotation (may be gzipped)
+  - additional_fasta:
+      type: string
+      description: Extra sequences to add to genome and annotation (optional)
+  - aligner:
+      type: string
+      description: star or hisat2
+  - merangs_index:
+      type: string
+      description: Prebuilt meRanGs index (optional)
+  - merangh_index:
+      type: string
+      description: Prebuilt meRanGh index (optional)
+output:
+  - fasta:
+      type: file
+      description: Genome FASTA channel [ meta, fasta ]
+  - fasta_fai:
+      type: file
+      description: Genome FASTA and its index [ meta, fasta, fai ]
+  - gtf:
+      type: file
+      description: GTF channel [ meta, gtf ]
+  - index:
+      type: directory
+      description: Index channel [ meta, index ]
+authors: ["@riederd"]

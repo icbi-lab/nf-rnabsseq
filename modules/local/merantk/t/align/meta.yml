@@ -1,0 +1,142 @@
+name: merantk_t_align
+description: Align RNA bisulfite sequencing reads to a transcriptome with meRanT (Bowtie2); sorted, indexed BAM plus alignment statistics and plots
+keywords: [rna-bsseq, m5C, alignment, transcriptome, bowtie2, merantk]
+tools:
+  - merantk:
+      description: meRanTK 2, RNA bisulfite sequencing toolkit
+      homepage: https://gitlab.i-med.ac.at/riederd/meRanTK
+      licence: ["GPL-3.0-or-later"]
+      identifier: ""
+input:
+  - - meta:
+        type: map
+        description: Groovy Map containing sample information, e.g. `[ id:'sample1', single_end:false, strandedness:'reverse' ]`
+    - reads:
+        type: file
+        description: FASTQ file(s), one (single-end) or two (paired-end), possibly gzipped
+        pattern: "*.{fastq,fq}.gz"
+        ontologies: []
+  - - meta2:
+        type: map
+        description: Groovy Map containing index information
+    - index:
+        type: directory
+        description: Bisulfite index built by MERANTK_T_MKBSIDX
+  - - meta3:
+        type: map
+        description: Groovy Map containing transcriptome information
+    - id2gene:
+        type: file
+        description: Transcript to gene map (id, gene, length; tab separated)
+        pattern: "*.txt"
+        ontologies: []
+output:
+  bam_bai:
+    - - meta:
+          type: map
+          description: Groovy Map containing sample information
+      - "*_sorted.bam":
+          type: file
+          description: Coordinate sorted BAM file of the unique alignments
+          pattern: "*_sorted.bam"
+          ontologies: []
+      - "*_sorted.bam.bai":
+          type: file
+          description: BAM index
+          pattern: "*.bai"
+          ontologies: []
+  multimappers:
+    - - meta:
+          type: map
+          description: Groovy Map containing sample information
+      - "*_multimappers_sorted.bam":
+          type: file
+          description: Sorted BAM file with the multi mapping reads
+          pattern: "*_multimappers_sorted.bam"
+          ontologies: []
+  stats:
+    - - meta:
+          type: map
+          description: Groovy Map containing sample information
+      - "*_stats.tsv":
+          type: file
+          description: Alignment summary table (section, metric, value, percent)
+          pattern: "*_stats.tsv"
+          ontologies: []
+  hist:
+    - - meta:
+          type: map
+          description: Groovy Map containing sample information
+      - "*_hist.tsv":
+          type: file
+          description: Histograms behind the plots (histogram, x, y)
+          pattern: "*_hist.tsv"
+          ontologies: []
+  plot:
+    - - meta:
+          type: map
+          description: Groovy Map containing sample information
+      - "*_stats.png":
+          type: file
+          description: Summary plot of the alignment statistics
+          pattern: "*_stats.png"
+          ontologies: []
+  mbias:
+    - - meta:
+          type: map
+          description: Groovy Map containing sample information
+      - "*_m-bias_*.{png,txt}":
+          type: file
+          description: Methylation bias plots and tables
+          pattern: "*_m-bias_*.{png,txt}"
+          ontologies: []
+  unmapped:
+    - - meta:
+          type: map
+          description: Groovy Map containing sample information
+      - unmapped/*.gz:
+          type: file
+          description: Unmapped reads (only with --unmapped / --unal-dir in ext.args)
+          pattern: "unmapped/*.gz"
+          ontologies: []
+  log:
+    - - meta:
+          type: map
+          description: Groovy Map containing sample information
+      - "*.log":
+          type: file
+          description: Log of the alignment
+          pattern: "*.log"
+          ontologies: []
+  versions_merantk:
+    - - ${task.process}:
+          type: string
+          description: The name of the process
+      - merantk:
+          type: string
+          description: The name of the tool
+      - merantk --version | sed "s/merantk //":
+          type: eval
+          description: The expression to obtain the version of the tool
+  versions_bowtie2:
+    - - ${task.process}:
+          type: string
+          description: The name of the process
+      - bowtie2:
+          type: string
+          description: The name of the tool
+      - bowtie2 --version | sed -n "1s/.*version //p":
+          type: eval
+          description: The expression to obtain the version of the tool
+topics:
+  versions:
+    - - ${task.process}:
+          type: string
+          description: The name of the process
+      - tool:
+          type: string
+          description: The name of the tool
+      - version:
+          type: eval
+          description: The expression to obtain the version of the tool
+authors: ["@riederd"]

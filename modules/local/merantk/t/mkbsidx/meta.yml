@@ -1,0 +1,59 @@
+name: merantk_t_mkbsidx
+description: Build the bisulfite (C->T converted) Bowtie2 index of a transcriptome for meRanT
+keywords: [rna-bsseq, transcriptome, bowtie2, index, merantk]
+tools:
+  - merantk:
+      description: meRanTK 2, RNA bisulfite sequencing toolkit
+      homepage: https://gitlab.i-med.ac.at/riederd/meRanTK
+      licence: ["GPL-3.0-or-later"]
+      identifier: ""
+input:
+  - - meta:
+        type: map
+        description: Groovy Map containing transcriptome information
+    - fasta:
+        type: file
+        description: Transcript FASTA file (uncompressed)
+        pattern: "*.{fa,fasta}"
+        ontologies: []
+output:
+  index:
+    - - meta:
+          type: map
+          description: Groovy Map containing transcriptome information
+      - merant_index:
+          type: directory
+          description: Directory with the C->T converted transcripts and their Bowtie2 index
+          pattern: "merant_index"
+  versions_merantk:
+    - - ${task.process}:
+          type: string
+          description: The name of the process
+      - merantk:
+          type: string
+          description: The name of the tool
+      - merantk --version | sed "s/merantk //":
+          type: eval
+          description: The expression to obtain the version of the tool
+  versions_bowtie2:
+    - - ${task.process}:
+          type: string
+          description: The name of the process
+      - bowtie2:
+          type: string
+          description: The name of the tool
+      - bowtie2 --version | sed -n "1s/.*version //p":
+          type: eval
+          description: The expression to obtain the version of the tool
+topics:
+  versions:
+    - - ${task.process}:
+          type: string
+          description: The name of the process
+      - tool:
+          type: string
+          description: The name of the tool
+      - version:
+          type: eval
+          description: The expression to obtain the version of the tool
+authors: ["@riederd"]

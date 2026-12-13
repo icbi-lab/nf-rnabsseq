@@ -1,0 +1,29 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/subworkflows/yaml-schema.json
+name: "fastq_qc_trim"
+description: Read QC (FastQC), adapter/quality trimming (Trim Galore or fastp) and QC of the trimmed reads
+keywords: [qc, trimming, fastqc, trimgalore, fastp]
+components:
+  - fastqc
+  - trimgalore
+  - fastp
+input:
+  - reads:
+      type: file
+      description: Channel [ meta, [ fastq files ] ]
+  - skip_fastqc:
+      type: boolean
+      description: Skip FastQC
+  - skip_trimming:
+      type: boolean
+      description: Skip trimming
+  - trimmer:
+      type: string
+      description: trimgalore or fastp
+output:
+  - reads:
+      type: file
+      description: Trimmed (or untouched) reads [ meta, [ reads ] ]
+  - multiqc_files:
+      type: file
+      description: Files for MultiQC
+authors: ["@riederd"]

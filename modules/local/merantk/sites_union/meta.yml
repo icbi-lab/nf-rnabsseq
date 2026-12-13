@@ -1,0 +1,50 @@
+name: merantk_sites_union
+description: Union of the sites of the meRanCall tables of several samples
+keywords: [rna-bsseq, m5C, merantk]
+tools:
+  - merantk:
+      description: meRanTK 2, RNA bisulfite sequencing toolkit
+      homepage: https://gitlab.i-med.ac.at/riederd/meRanTK
+      licence: ["GPL-3.0-or-later"]
+      identifier: ""
+input:
+  - - meta:
+        type: map
+        description: Groovy Map, e.g. `[ id:'union' ]`
+    - tables:
+        type: file
+        description: meRanCall result tables of the samples
+        pattern: "*.txt"
+        ontologies: []
+output:
+  sites:
+    - - meta:
+          type: map
+          description: Groovy Map
+      - "*.sites.txt":
+          type: file
+          description: Tab separated sites (SeqID, position, strand), sorted and unique
+          pattern: "*.sites.txt"
+          ontologies: []
+  versions_merantk:
+    - - ${task.process}:
+          type: string
+          description: The name of the process
+      - merantk:
+          type: string
+          description: The name of the tool
+      - merantk --version | sed "s/merantk //":
+          type: eval
+          description: The expression to obtain the version of the tool
+topics:
+  versions:
+    - - ${task.process}:
+          type: string
+          description: The name of the process
+      - tool:
+          type: string
+          description: The name of the tool
+      - version:
+          type: eval
+          description: The expression to obtain the version of the tool
+authors: ["@riederd"]

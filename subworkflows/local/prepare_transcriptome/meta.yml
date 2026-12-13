@@ -1,0 +1,44 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/subworkflows/yaml-schema.json
+name: "prepare_transcriptome"
+description: Prepare the transcriptome reference of meRanT (transcript sequences, transcript to gene map, bisulfite Bowtie2 index)
+keywords: [reference, index, transcriptome, rna-bsseq, merantk]
+components:
+  - prepare_genome
+  - gffread
+  - gunzip
+  - samtools/faidx
+  - merantk/t/id2gene
+  - merantk/t/mkbsidx
+input:
+  - transcript_fasta:
+      type: string
+      description: Transcript FASTA (optional; default derived from genome and GTF)
+  - transcript_map:
+      type: string
+      description: Transcript to gene map (optional; default derived from the GTF)
+  - transcript_index:
+      type: string
+      description: Prebuilt meRanT index directory (optional)
+  - genome_fasta:
+      type: string
+      description: Genome FASTA used to derive the transcripts (optional)
+  - gtf:
+      type: string
+      description: GTF annotation (optional if FASTA and map are given)
+  - additional_fasta:
+      type: string
+      description: Extra sequences added to genome and annotation (optional)
+output:
+  - fasta:
+      type: file
+      description: Transcript FASTA channel [ meta, fasta ]
+  - fasta_fai:
+      type: file
+      description: Transcript FASTA and its index [ meta, fasta, fai ]
+  - id2gene:
+      type: file
+      description: Transcript to gene map [ meta, map ]
+  - index:
+      type: directory
+      description: Index channel [ meta, index ]
+authors: ["@riederd"]

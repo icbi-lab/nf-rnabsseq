@@ -1,0 +1,93 @@
+name: merantk_call_counts
+description: Counts, conversion rate and local background of one sample at a given set of sites (merantk call --counts-only)
+keywords: [rna-bsseq, m5C, merantk]
+tools:
+  - merantk:
+      description: meRanTK 2, RNA bisulfite sequencing toolkit
+      homepage: https://gitlab.i-med.ac.at/riederd/meRanTK
+      licence: ["GPL-3.0-or-later"]
+      identifier: ""
+input:
+  - - meta:
+        type: map
+        description: Groovy Map containing sample information
+    - bam:
+        type: file
+        description: Sorted BAM file from the meRanTK aligners
+        pattern: "*.bam"
+        ontologies: []
+    - bai:
+        type: file
+        description: BAM index
+        pattern: "*.bai"
+        ontologies: []
+    - gene_cr:
+        type: file
+        description: Gene conversion rates of the call of the sample (optional)
+        pattern: "*_gene_cr.tsv"
+        ontologies: []
+  - - meta2:
+        type: map
+        description: Groovy Map containing reference information
+    - fasta:
+        type: file
+        description: Reference FASTA used for the alignment
+        pattern: "*.{fa,fasta}"
+        ontologies: []
+  - - meta3:
+        type: map
+        description: Groovy Map containing annotation information
+    - gtf:
+        type: file
+        description: GTF annotation (for the gene conversion rates; optional)
+        pattern: "*.gtf"
+        ontologies: []
+  - - meta4:
+        type: map
+        description: Groovy Map containing sites information
+    - sites:
+        type: file
+        description: Sites to count (SeqID, position, strand)
+        pattern: "*.txt"
+        ontologies: []
+output:
+  counts:
+    - - meta:
+          type: map
+          description: Groovy Map containing sample information
+      - "${meta.id}.counts.txt":
+          type: file
+          description: Counts and conversion rate at the sites
+          pattern: "*.counts.txt"
+          ontologies: []
+  log:
+    - - meta:
+          type: map
+          description: Groovy Map containing sample information
+      - "*.log":
+          type: file
+          description: Log file
+          pattern: "*.log"
+          ontologies: []
+  versions_merantk:
+    - - ${task.process}:
+          type: string
+          description: The name of the process
+      - merantk:
+          type: string
+          description: The name of the tool
+      - merantk --version | sed "s/merantk //":
+          type: eval
+          description: The expression to obtain the version of the tool
+topics:
+  versions:
+    - - ${task.process}:
+          type: string
+          description: The name of the process
+      - tool:
+          type: string
+          description: The name of the tool
+      - version:
+          type: eval
+          description: The expression to obtain the version of the tool
+authors: ["@riederd"]

@@ -1,0 +1,85 @@
+name: merantk_annotate
+description: Annotate m5C sites with the overlapping GTF features (meRanAnnotate)
+keywords: [rna-bsseq, m5C, merantk]
+tools:
+  - merantk:
+      description: meRanTK 2, RNA bisulfite sequencing toolkit
+      homepage: https://gitlab.i-med.ac.at/riederd/meRanTK
+      licence: ["GPL-3.0-or-later"]
+      identifier: ""
+input:
+  - - meta:
+        type: map
+        description: Groovy Map containing sample information
+    - sites:
+        type: file
+        description: meRanCall or meRanCompare result table
+        pattern: "*.txt"
+        ontologies: []
+  - - meta:
+        type: map
+        description: Groovy Map containing sample information
+    - gtf:
+        type: file
+        description: GTF annotation
+        pattern: "*.gtf"
+        ontologies: []
+output:
+  stats:
+    - - meta:
+          type: map
+          description: Groovy Map containing sample information
+      - "*_annot_stats.tsv":
+          type: file
+          description: Summary of the classification (regions, motifs, known sites, structure)
+          pattern: "*_annot_stats.tsv"
+          ontologies: []
+  hist:
+    - - meta:
+          type: map
+          description: Groovy Map containing sample information
+      - "*_annot_hist.tsv":
+          type: file
+          description: Histograms behind the summary (histogram, x, y)
+          pattern: "*_annot_hist.tsv"
+          ontologies: []
+  plot:
+    - - meta:
+          type: map
+          description: Groovy Map containing sample information
+      - "*_annot_stats.png":
+          type: file
+          description: Summary plot of the annotation
+          pattern: "*_annot_stats.png"
+          ontologies: []
+  annotated:
+    - - meta:
+          type: map
+          description: Groovy Map containing sample information
+      - "*.annotated.txt":
+          type: file
+          description: Input table with the overlapping features added
+          pattern: "*.annotated.txt"
+          ontologies: []
+  versions_merantk:
+    - - ${task.process}:
+          type: string
+          description: The name of the process
+      - merantk:
+          type: string
+          description: The name of the tool
+      - merantk --version | sed "s/merantk //":
+          type: eval
+          description: The expression to obtain the version of the tool
+topics:
+  versions:
+    - - ${task.process}:
+          type: string
+          description: The name of the process
+      - tool:
+          type: string
+          description: The name of the tool
+      - version:
+          type: eval
+          description: The expression to obtain the version of the tool
+authors: ["@riederd"]
