@@ -132,8 +132,8 @@
                 },
                 "container_merantk": {
                     "type": "string",
-                    "description": "meRanTK container image used by the meRanTK processes, e.g. a local `.sif` file built from `merantk.def` of a meRanTK 2 release.",
-                    "help_text": "Build the image from a meRanTK 2 release tag with `apptainer build merantk-py-v2.0.0rc1.sif merantk.def` and pass the path here. The default, `quay.io/icbi/merantk:2.0.0rc1`, is not published yet.",
+                    "description": "Container image for the meRanTK processes instead of the default Seqera Containers image, e.g. a local `.sif` file built from `merantk.def` of a meRanTK 2 release.",
+                    "help_text": "By default the meRanTK processes use the Seqera Containers image of meRanTK 2.0.0rc2 (Docker or Singularity, depending on the profile). To use your own, build it from a meRanTK 2 release tag, e.g. `apptainer build merantk-py-v2.0.0rc2.sif merantk.def`, and pass the path here.",
                     "fa_icon": "fas fa-box"
                 }
             }

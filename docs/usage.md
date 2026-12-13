@@ -147,15 +147,19 @@ A site has to be found in at least `--compare_min_rep` replicates of a group (li
 
 ## The meRanTK container
 
-The meRanTK processes (index, alignment, calling, annotation, comparison) run in one container image with meRanTK 2, STAR, HISAT2, Bowtie2, samtools and Python. Build it from a meRanTK 2 release tag with the recipe in that repository (`merantk.def`, Apptainer/Singularity) and pass the image with `--container_merantk`:
+The meRanTK processes (index, alignment, calling, annotation, comparison) share one software environment: meRanTK 2.0.0rc2 from PyPI, STAR, HISAT2, Bowtie2, samtools and ViennaRNA, as listed in [`modules/local/merantk/environment.yml`](../modules/local/merantk/environment.yml). The pipeline uses it in every profile:
+
+- `-profile docker` / `podman`: `community.wave.seqera.io/library/python_star_hisat2_bowtie2_pruned:b547f1c1f8599c72` (Seqera Containers, built from that environment)
+- `-profile singularity` / `apptainer`: the same image as a Singularity image file, downloaded from `community-cr-prod.seqera.io`
+- `-profile conda` / `mamba`: the environment file itself
+
+To use another image, for example one built with `merantk.def` from a meRanTK 2 release tag (Apptainer/Singularity), pass it with `--container_merantk`:
 
 ```bash
-git clone --branch v2.0.0rc1 <meRanTK2 repository> meRanTK2 && cd meRanTK2
-apptainer build merantk-py-v2.0.0rc1.sif merantk.def
-nextflow run icbi/rnabsseq -profile singularity --container_merantk /path/to/merantk-py-v2.0.0rc1.sif ...
+git clone --branch v2.0.0rc2 https://github.com/icbi-lab/meRanTK2 && cd meRanTK2
+apptainer build merantk-py-v2.0.0rc2.sif merantk.def
+nextflow run icbi/rnabsseq -profile singularity --container_merantk /path/to/merantk-py-v2.0.0rc2.sif ...
 ```
-
-Without `--container_merantk` the pipeline uses `quay.io/icbi/merantk:2.0.0rc1`, which is not published yet; until it is, pass the image you built. For Docker, build an image from the same recipe (`condaforge/miniforge3`, `mamba env create -f environment.yml`, `pip install .`) and give its name. Conda environments are not provided for the meRanTK modules; the nf-core modules (FastQC, Trim Galore, fastp, samtools, MultiQC) work with every profile.
 
 ## Running the pipeline
 

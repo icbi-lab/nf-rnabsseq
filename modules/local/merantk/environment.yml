@@ -1,0 +1,15 @@
+# conda environment of all meRanTK modules (-profile conda / mamba); the same packages as the
+# Seqera Containers image of conf/modules.config (container_merantk)
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  - conda-forge::python=3.12.16
+  - bioconda::star=2.7.11b
+  - bioconda::hisat2=2.2.3
+  - bioconda::bowtie2=2.5.5
+  - bioconda::samtools=1.24
+  - conda-forge::procps-ng=4.0.8
+  - pip:
+      - ViennaRNA==2.8.0
+      - merantk==2.0.0rc2

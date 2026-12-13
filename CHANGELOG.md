@@ -25,10 +25,11 @@ Initial release of icbi/rnabsseq, created with the [nf-core](https://nf-co.re/) 
 
 | Dependency | Version |
 | ---------- | ------- |
-| meRanTK    | 2.0.0   |
-| ViennaRNA  | >= 2.6 (in the meRanTK container) |
-| STAR       | >= 2.7.10a |
-| HISAT2     | >= 2.2.1 |
-| samtools   | >= 1.17 |
+| meRanTK    | 2.0.0rc2 |
+| ViennaRNA  | 2.8.0   |
+| STAR       | 2.7.11b |
+| HISAT2     | 2.2.3   |
+| Bowtie2    | 2.5.5   |
+| samtools   | 1.24    |
 
 ### `Deprecated`
