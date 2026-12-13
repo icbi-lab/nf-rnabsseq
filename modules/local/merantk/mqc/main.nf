@@ -2,7 +2,7 @@ process MERANTK_MQC {
     tag "$meta.id"
     label 'process_single'
 
-    container 'quay.io/icbi/merantk:2.0.0dev'
+    container 'quay.io/icbi/merantk:2.0.0rc1'
 
     input:
     tuple val(meta), path(align_stats, stageAs: 'align/*'), path(align_hist, stageAs: 'align/*'), path(call_stats, stageAs: 'call/*'), path(call_hist, stageAs: 'call/*'), path(annot_stats, stageAs: 'annot/*'), path(annot_hist, stageAs: 'annot/*'), path(annot_logo, stageAs: 'annot/*')

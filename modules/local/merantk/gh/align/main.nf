@@ -2,7 +2,7 @@ process MERANTK_GH_ALIGN {
     tag "$meta.id"
     label 'process_high'
 
-    container 'quay.io/icbi/merantk:2.0.0dev'
+    container 'quay.io/icbi/merantk:2.0.0rc1'
 
     input:
     tuple val(meta), path(reads)

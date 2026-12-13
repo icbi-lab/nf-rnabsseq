@@ -132,8 +132,8 @@
                 },
                 "container_merantk": {
                     "type": "string",
-                    "description": "meRanTK container image used by the meRanTK processes, e.g. a local `.sif` file built from `merantk-py.def`.",
-                    "help_text": "Build the image with `apptainer build merantk-py.sif merantk-py.def` from the meRanTK repository and pass the path here. By default `quay.io/icbi/merantk:2.0.0dev` is used.",
+                    "description": "meRanTK container image used by the meRanTK processes, e.g. a local `.sif` file built from `merantk.def` of a meRanTK 2 release.",
+                    "help_text": "Build the image from a meRanTK 2 release tag with `apptainer build merantk-py-v2.0.0rc1.sif merantk.def` and pass the path here. The default, `quay.io/icbi/merantk:2.0.0rc1`, is not published yet.",
                     "fa_icon": "fas fa-box"
                 }
             }

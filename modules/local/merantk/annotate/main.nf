@@ -2,7 +2,7 @@ process MERANTK_ANNOTATE {
     tag "$meta.id"
     label 'process_single'
 
-    container 'quay.io/icbi/merantk:2.0.0dev'
+    container 'quay.io/icbi/merantk:2.0.0rc1'
 
     input:
     tuple val(meta), path(sites)

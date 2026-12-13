@@ -147,14 +147,15 @@ A site has to be found in at least `--compare_min_rep` replicates of a group (li
 
 ## The meRanTK container
 
-The meRanTK processes (index, alignment, calling, annotation, comparison) run in one container image with meRanTK 2, STAR, HISAT2, samtools and Python. Build it from the meRanTK repository (`merantk-py.def`, Apptainer/Singularity) and pass the image with `--container_merantk`:
+The meRanTK processes (index, alignment, calling, annotation, comparison) run in one container image with meRanTK 2, STAR, HISAT2, Bowtie2, samtools and Python. Build it from a meRanTK 2 release tag with the recipe in that repository (`merantk.def`, Apptainer/Singularity) and pass the image with `--container_merantk`:
 
 ```bash
-apptainer build merantk-py.sif merantk-py.def
-nextflow run icbi/rnabsseq -profile singularity --container_merantk /path/to/merantk-py.sif ...
+git clone --branch v2.0.0rc1 <meRanTK2 repository> meRanTK2 && cd meRanTK2
+apptainer build merantk-py-v2.0.0rc1.sif merantk.def
+nextflow run icbi/rnabsseq -profile singularity --container_merantk /path/to/merantk-py-v2.0.0rc1.sif ...
 ```
 
-For Docker, build an image from the same recipe (`docker://condaforge/miniforge3`, `mamba env create -f merantk-py.yml`, `pip install ./python`) and give its name. Conda environments are not provided for the meRanTK modules; the nf-core modules (FastQC, Trim Galore, fastp, samtools, MultiQC) work with every profile.
+Without `--container_merantk` the pipeline uses `quay.io/icbi/merantk:2.0.0rc1`, which is not published yet; until it is, pass the image you built. For Docker, build an image from the same recipe (`condaforge/miniforge3`, `mamba env create -f environment.yml`, `pip install .`) and give its name. Conda environments are not provided for the meRanTK modules; the nf-core modules (FastQC, Trim Galore, fastp, samtools, MultiQC) work with every profile.
 
 ## Running the pipeline
 

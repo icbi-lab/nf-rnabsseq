@@ -2,7 +2,7 @@ process MERANTK_COMPARE {
     tag "$meta.id"
     label 'process_single'
 
-    container 'quay.io/icbi/merantk:2.0.0dev'
+    container 'quay.io/icbi/merantk:2.0.0rc1'
 
     input:
     tuple val(meta), path(files_a, stageAs: 'a/*'), path(files_b, stageAs: 'b/*'), path(counts_a, stageAs: 'ca/*'), path(counts_b, stageAs: 'cb/*')
