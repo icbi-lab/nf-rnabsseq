@@ -4,7 +4,7 @@ keywords: [rna-bsseq, transcriptome, merantk]
 tools:
   - merantk:
       description: meRanTK 2, RNA bisulfite sequencing toolkit
-      homepage: https://gitlab.i-med.ac.at/riederd/meRanTK
+      homepage: https://github.com/icbi-lab/meRanTK2
       licence: ["GPL-3.0-or-later"]
       identifier: ""
 input:

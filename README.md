@@ -2,15 +2,15 @@
 
 ## Introduction
 
-**icbi/rnabsseq** is a bioinformatics pipeline for the analysis of RNA bisulfite sequencing (RNA-BSseq) data to find 5-methylcytosine (m5C) sites in RNA. It takes paired-end or single-end FASTQ files, runs read QC and trimming, aligns the reads with the bisulfite aware aligners of [meRanTK 2](https://gitlab.i-med.ac.at/riederd/meRanTK) (meRanGs: STAR, meRanGh: HISAT2), calls m5C sites, annotates them and compares the groups of the samplesheet. QC, alignment and calling metrics, with plots, are collected in a [MultiQC](https://multiqc.info/) report.
+**icbi/rnabsseq** is a bioinformatics pipeline for the analysis of RNA bisulfite sequencing (RNA-BSseq) data to find 5-methylcytosine (m5C) sites in RNA. It takes paired-end or single-end FASTQ files, runs read QC and trimming, aligns the reads with the bisulfite aware aligners of [meRanTK 2](https://github.com/icbi-lab/meRanTK2) (meRanGs: STAR, meRanGh: HISAT2), calls m5C sites, annotates them and compares the groups of the samplesheet. QC, alignment and calling metrics, with plots, are collected in a [MultiQC](https://multiqc.info/) report.
 
 1. Reference preparation: decompress, optional spike-in sequences (e.g. ERCC) added to genome and annotation, bisulfite index ([`merantk gs mkbsidx`](docs/usage.md) / `gh mkbsidx`), or use a prebuilt index; for the transcriptome aligner the transcripts ([`gffread`](https://github.com/gpertea/gffread)), the transcript to gene map and the Bowtie2 index
 2. Merge re-sequenced runs of the same sample ([`cat`](https://www.gnu.org/software/coreutils/))
 3. Read QC ([`FastQC`](https://www.bioinformatics.babraham.ac.uk/projects/fastqc/))
 4. Adapter and quality trimming ([`Trim Galore!`](https://www.bioinformatics.babraham.ac.uk/projects/trim_galore/) or [`fastp`](https://github.com/OpenGene/fastp)), FastQC of the trimmed reads
-5. Bisulfite alignment with the library strandedness given or inferred from the reads, to the genome ([`meRanGs`](https://gitlab.i-med.ac.at/riederd/meRanTK): STAR, [`meRanGh`](https://gitlab.i-med.ac.at/riederd/meRanTK): HISAT2) or to the transcriptome (`meRanT`: Bowtie2): sorted, indexed BAM, alignment summary with plots, m-bias plots
+5. Bisulfite alignment with the library strandedness given or inferred from the reads, to the genome ([`meRanGs`](https://github.com/icbi-lab/meRanTK2): STAR, [`meRanGh`](https://github.com/icbi-lab/meRanTK2): HISAT2) or to the transcriptome (`meRanT`: Bowtie2): sorted, indexed BAM, alignment summary with plots, m-bias plots
 6. Alignment statistics ([`samtools`](https://www.htslib.org/): stats, flagstat, idxstats)
-7. m5C calling with gene specific conversion rates and FDR control ([`meRanCall`](https://gitlab.i-med.ac.at/riederd/meRanTK)): calls (TSV, BED, narrowPeak), summary with plots
+7. m5C calling with gene specific conversion rates and FDR control ([`meRanCall`](https://github.com/icbi-lab/meRanTK2)): calls (TSV, BED, narrowPeak), summary with plots
 8. Classification of the called sites: gene, region (CDS / UTRs / ncRNA / intron), position along the mRNA, motif class, optional known sites, SNPs and RNA structure (`meRanAnnotate`, genome alignments)
 9. Differential methylation between all pairs of groups of the samplesheet, or the requested contrasts: CMH test (`meRanCompare`) and/or a replicate-aware beta-binomial analysis with consensus calls per group (`merantk joint`)
 10. Present QC, alignment and calling metrics ([`MultiQC`](http://multiqc.info/))

@@ -4,7 +4,7 @@
 
 ## Introduction
 
-icbi/rnabsseq finds m5C sites in RNA bisulfite sequencing (RNA-BSseq) data with [meRanTK 2](https://gitlab.i-med.ac.at/riederd/meRanTK). The workflow is:
+icbi/rnabsseq finds m5C sites in RNA bisulfite sequencing (RNA-BSseq) data with [meRanTK 2](https://github.com/icbi-lab/meRanTK2). The workflow is:
 
 ```
 FASTQ -> (merge runs) -> FastQC -> Trim Galore / fastp -> FastQC
