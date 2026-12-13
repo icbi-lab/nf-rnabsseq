@@ -1,10 +1,11 @@
 # GitLab CI of icbi/rnabsseq: nf-core lint and the nf-test pipeline tests (genome and transcriptome).
 #
-# The jobs run in a miniforge image on a Podman runner (Docker executor). Nextflow cannot start the
-# pipeline's own containers inside the job container without nested, privileged Podman, so the pipeline
-# runs with its conda environments instead (NXF_CONDA_ENABLED; the meRanTK modules use
-# modules/local/merantk/environment.yml, the same packages as the Seqera Containers image).
-# The tools and the conda environments are cached between jobs.
+# The jobs run on the runner tagged "podman" (a shell executor on the host; with a Docker/Podman executor
+# they run in the miniforge image instead). If conda/mamba is not on the PATH, the job installs
+# Miniforge into .ci/miniforge first. The pipeline runs with its conda environments
+# (NXF_CONDA_ENABLED; the meRanTK modules use modules/local/merantk/environment.yml, the same packages
+# as the Seqera Containers image), so no container engine is needed.
+# Miniforge, the tools and the conda environments are cached between jobs.
 #
 # The test profiles limit tasks to 4 CPUs and 15 GB (conf/test*.config): the runner needs at least that.
 
@@ -23,30 +24,49 @@ stages:
 
 variables:
   # versions of the CI tools (the manifest requires Nextflow >= 25.10.4)
+  MINIFORGE_VERSION: "26.9.4-2"
   NEXTFLOW_VERSION: "25.10.4"
   NF_TEST_VERSION: "0.9.5"
   NF_CORE_VERSION: "4.2.2"
+  MINIFORGE: $CI_PROJECT_DIR/.ci/miniforge
   TOOLS_ENV: $CI_PROJECT_DIR/.ci/tools
   CONDA_PKGS_DIRS: $CI_PROJECT_DIR/.ci/conda-pkgs
   NXF_HOME: $CI_PROJECT_DIR/.ci/nextflow
   NXF_ANSI_LOG: "false"
+  # UTF-8 locale: nf-test cannot write the JUnit report with an ASCII locale (a shell runner may have none)
+  LANG: C.UTF-8
+  LC_ALL: C.UTF-8
   NFT_WORKDIR: $CI_PROJECT_DIR/.nf-test
 
 .tools-cache: &tools-cache
-  key: tools-$NEXTFLOW_VERSION-$NF_TEST_VERSION-$NF_CORE_VERSION
+  key: tools-$MINIFORGE_VERSION-$NEXTFLOW_VERSION-$NF_TEST_VERSION-$NF_CORE_VERSION
   paths:
+    - .ci/miniforge
     - .ci/tools
     - .ci/nextflow
 
 default:
-  # the Podman runner (a Docker executor); the jobs are not made for the Kubernetes runner
+  # the runner tagged podman (shell executor); the jobs are not made for the Kubernetes runner
   tags:
     - podman
   image: docker.io/condaforge/miniforge3:26.9.4-2
   interruptible: true
   before_script:
     - |
-      if [ ! -x "$TOOLS_ENV/bin/nf-test" ]; then
+      if ! command -v mamba > /dev/null; then
+        # (re)install unless the cached copy runs (conda installs are not relocatable)
+        if ! "$MINIFORGE/bin/mamba" --version > /dev/null 2>&1; then
+          rm -rf "$MINIFORGE"
+          curl -fsSL -o miniforge.sh \
+            "https://github.com/conda-forge/miniforge/releases/download/$MINIFORGE_VERSION/Miniforge3-$MINIFORGE_VERSION-Linux-$(uname -m).sh"
+          bash miniforge.sh -b -p "$MINIFORGE"
+          rm miniforge.sh
+        fi
+        export PATH="$MINIFORGE/bin:$PATH"
+      fi
+    - |
+      if ! "$TOOLS_ENV/bin/nextflow" -version > /dev/null 2>&1 || ! "$TOOLS_ENV/bin/nf-core" --version > /dev/null 2>&1; then
+        rm -rf "$TOOLS_ENV"
         mamba create -y -q -p "$TOOLS_ENV" --override-channels -c conda-forge -c bioconda \
           "nextflow=$NEXTFLOW_VERSION" "nf-test=$NF_TEST_VERSION" "nf-core=$NF_CORE_VERSION" openjdk=17
       fi
