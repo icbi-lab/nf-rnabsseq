@@ -31,5 +31,9 @@ Initial release of icbi/rnabsseq, created with the [nf-core](https://nf-co.re/) 
 | HISAT2     | 2.2.3   |
 | Bowtie2    | 2.5.5   |
 | samtools   | 1.24    |
+| Trim Galore | 2.7.0  |
+| gffread    | 0.12.9  |
+| Nextflow   | >= 26.10.0 |
+| nf-schema  | 3.0.0   |
 
 ### `Deprecated`

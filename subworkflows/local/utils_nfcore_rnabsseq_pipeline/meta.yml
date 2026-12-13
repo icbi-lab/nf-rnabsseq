@@ -1,0 +1,67 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/subworkflows/yaml-schema.json
+name: "PIPELINE_INITIALISATION"
+description: |
+  Pipeline initialisation (version, help, parameter validation, samplesheet parsing) and
+  completion (summary, email, MultiQC report path) of icbi/rnabsseq: PIPELINE_INITIALISATION
+  and PIPELINE_COMPLETION
+keywords:
+  - utility
+  - pipeline
+  - initialise
+  - samplesheet
+  - completion
+components:
+  - utils_nextflow_pipeline
+  - utils_nfcore_pipeline
+  - utils_nfschema_plugin
+  - completionemail
+  - completionsummary
+input:
+  - version:
+      type: boolean
+      description: Display the version and exit (PIPELINE_INITIALISATION)
+  - validate_params:
+      type: boolean
+      description: Validate the parameters against nextflow_schema.json (PIPELINE_INITIALISATION)
+  - monochrome_logs:
+      type: boolean
+      description: Do not use coloured log output
+  - nextflow_cli_args:
+      type: list
+      description: Positional Nextflow command line arguments (PIPELINE_INITIALISATION)
+  - outdir:
+      type: directory
+      description: Output directory of the results
+  - input:
+      type: file
+      description: Samplesheet (CSV) with sample, fastq_1, fastq_2, group, strandedness (PIPELINE_INITIALISATION)
+      pattern: "*.csv"
+  - help:
+      type: boolean
+      description: Display the help message and exit (PIPELINE_INITIALISATION)
+  - help_full:
+      type: boolean
+      description: Show the full help message (PIPELINE_INITIALISATION)
+  - show_hidden:
+      type: boolean
+      description: Show hidden parameters in the help message (PIPELINE_INITIALISATION)
+  - email:
+      type: string
+      description: Email address for the completion summary (PIPELINE_COMPLETION)
+  - email_on_fail:
+      type: string
+      description: Email address used only when the pipeline fails (PIPELINE_COMPLETION)
+  - plaintext_email:
+      type: boolean
+      description: Send a plain-text instead of an HTML email (PIPELINE_COMPLETION)
+  - multiqc_report:
+      type: file
+      description: MultiQC report attached to the completion email (PIPELINE_COMPLETION)
+output:
+  - samplesheet:
+      type: channel
+      description: One element per sample, [ meta, [ fastq_1, fastq_2 ] ] (PIPELINE_INITIALISATION)
+  - versions:
+      type: channel
+      description: Software versions (PIPELINE_INITIALISATION)
+authors: ["@riederd"]

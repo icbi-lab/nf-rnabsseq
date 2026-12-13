@@ -23,9 +23,9 @@ stages:
   - test
 
 variables:
-  # versions of the CI tools (the manifest requires Nextflow >= 25.10.4)
+  # versions of the CI tools (the manifest requires Nextflow >= 26.10.0)
   MINIFORGE_VERSION: "26.9.4-2"
-  NEXTFLOW_VERSION: "25.10.4"
+  NEXTFLOW_VERSION: "26.10.8"
   NF_TEST_VERSION: "0.9.5"
   NF_CORE_VERSION: "4.2.2"
   MINIFORGE: $CI_PROJECT_DIR/.ci/miniforge

@@ -17,6 +17,8 @@
 
 Every step can be skipped or tuned with parameters, see [usage](docs/usage.md).
 
+![icbi/rnabsseq overview](docs/images/rnabsseq_overview.svg)
+
 ## Usage
 
 > [!NOTE]
@@ -47,7 +49,7 @@ nextflow run icbi/rnabsseq \
    --outdir <OUTDIR>
 ```
 
-The meRanTK steps run in one container, see the [usage documentation](docs/usage.md#the-merantk-container) on how to build it. Try the pipeline on the small synthetic data set with `-profile test,<docker/singularity>`.
+The meRanTK steps run in one container image (Seqera Containers) or conda environment with meRanTK 2 and the aligners, see the [usage documentation](docs/usage.md#the-merantk-container). Try the pipeline on the small synthetic data set with `-profile test,<docker/singularity/conda>`.
 
 > [!WARNING]
 > Please provide pipeline parameters via the CLI or Nextflow `-params-file` option. Custom config files including those provided by the `-c` Nextflow option can be used to provide any configuration _**except for parameters**_; see [docs](https://nf-co.re/docs/running/run-pipelines#using-parameter-files).
